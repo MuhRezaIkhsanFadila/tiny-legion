@@ -43,3 +43,14 @@ func test_run_state_round_trip_and_language_switch() -> void:
 	game.set_language("id")
 	eq(game.tr_key("menu_new"), "MAIN BARU", "Indonesian copy")
 	game.free()
+
+
+func test_robot_visual_factory_exists() -> void:
+	var game = load("res://main.tscn").instantiate()
+	check(game.has_method("create_robot_token"), "robot visual factory exists")
+	if game.has_method("create_robot_token"):
+		var token = game.create_robot_token({"shape":"X", "name":"BLADE"}, "player", true, 6, 8)
+		check(token is Control, "robot token is a Control")
+		check(token.custom_minimum_size.x > 0, "robot token has display size")
+		token.free()
+	game.free()

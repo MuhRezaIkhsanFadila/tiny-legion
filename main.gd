@@ -336,6 +336,12 @@ func _title(text: String, color := Color()) -> Label:
 	return label
 
 
+func create_robot_token(card: Dictionary, owner: String, is_active: bool, hp: int, max_hp: int) -> Control:
+	var token := RobotToken.new()
+	token.configure(card, owner, is_active, hp, max_hp)
+	return token
+
+
 func show_menu() -> void:
 	phase = "MENU"
 	message = "Bangun pasukan robot dan pertahankan lapangan kampus."
@@ -545,7 +551,12 @@ func _render_placement() -> void:
 			var uid := _placement_at(Vector2i(x, y))
 			if uid != -1:
 				var item = _roster_item(uid)
-				cell.text = "%s\nL%d" % [item.card.shape, item.level]
+				cell.text = "\n\n\nL%d" % item.level
+				var max_hp := _scaled(item.card.hp, item.level)
+				var token := create_robot_token(item.card, "player", false, max_hp, max_hp)
+				token.set_anchors_preset(Control.PRESET_CENTER_TOP)
+				token.position = Vector2(12, 1)
+				cell.add_child(token)
 			cell.pressed.connect(_placement_cell_clicked.bind(Vector2i(x, y)))
 			grid.add_child(cell)
 	board_row.add_child(_side_building("TIMUR\nSTUDI ISLAM"))
@@ -758,8 +769,12 @@ func _render_battle() -> void:
 			var cell := _button("")
 			cell.custom_minimum_size = Vector2(78, 76)
 			if unit != null:
-				cell.text = "%s %s\nHP %d" % [unit.card.shape, "P" if unit.owner == "player" else "E", maxi(0, unit.hp)]
+				cell.text = "\n\n\nHP %d" % maxi(0, unit.hp)
 				cell.add_theme_color_override("font_color", COLORS.cyan if unit.owner == "player" else COLORS.pink)
+				var token := create_robot_token(unit.card, unit.owner, unit == active_unit, unit.hp, unit.max_hp)
+				token.set_anchors_preset(Control.PRESET_CENTER_TOP)
+				token.position = Vector2(10, 0)
+				cell.add_child(token)
 			if pos in legal_moves:
 				cell.text = (cell.text + "\nMOVE").strip_edges()
 				cell.add_theme_stylebox_override("normal", _box(Color("205b68"), COLORS.cyan, 3, 2))
