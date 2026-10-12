@@ -20,15 +20,25 @@ const COLORS := {
 }
 
 const CARDS := [
-	{"id":"drone", "name":"DRONE", "cost":1, "hp":3, "atk":1, "init":7, "range":1, "move":3, "ability":"FREEZE", "shape":"D"},
-	{"id":"bot", "name":"BOT", "cost":2, "hp":8, "atk":2, "init":3, "range":1, "move":1, "ability":"-", "shape":"B"},
-	{"id":"sniper", "name":"SNIPER", "cost":2, "hp":4, "atk":3, "init":5, "range":3, "move":2, "ability":"POISON", "shape":"S"},
-	{"id":"blade", "name":"BLADE", "cost":3, "hp":6, "atk":5, "init":6, "range":1, "move":3, "ability":"-", "shape":"X"},
-	{"id":"guard", "name":"GUARD", "cost":4, "hp":14, "atk":3, "init":2, "range":1, "move":1, "ability":"TAUNT", "shape":"G"},
-	{"id":"artillery", "name":"ARTILLERY", "cost":4, "hp":5, "atk":4, "init":4, "range":3, "move":2, "ability":"SPLASH", "shape":"A"},
-	{"id":"titan", "name":"TITAN", "cost":6, "hp":25, "atk":4, "init":1, "range":1, "move":1, "ability":"TAUNT", "shape":"T"},
-	{"id":"bomber", "name":"BOMBER", "cost":6, "hp":10, "atk":6, "init":3, "range":3, "move":2, "ability":"SPLASH", "shape":"O"},
+	{"id":"drone", "name":"DRONE", "cost":1, "hp":3, "atk":1, "init":7, "range":1, "move":3, "ability":"FREEZE", "shape":"D", "skill":"overclock", "cooldown":2},
+	{"id":"bot", "name":"BOT", "cost":2, "hp":8, "atk":2, "init":3, "range":1, "move":1, "ability":"-", "shape":"B", "skill":"bulwark", "cooldown":3},
+	{"id":"sniper", "name":"SNIPER", "cost":2, "hp":4, "atk":3, "init":5, "range":3, "move":2, "ability":"POISON", "shape":"S", "skill":"marksman", "cooldown":3},
+	{"id":"blade", "name":"BLADE", "cost":3, "hp":6, "atk":5, "init":6, "range":1, "move":3, "ability":"-", "shape":"X", "skill":"cleave", "cooldown":2},
+	{"id":"guard", "name":"GUARD", "cost":4, "hp":14, "atk":3, "init":2, "range":1, "move":1, "ability":"TAUNT", "shape":"G", "skill":"bulwark", "cooldown":3},
+	{"id":"artillery", "name":"ARTILLERY", "cost":4, "hp":5, "atk":4, "init":4, "range":3, "move":2, "ability":"SPLASH", "shape":"A", "skill":"barrage", "cooldown":3},
+	{"id":"titan", "name":"TITAN", "cost":6, "hp":25, "atk":4, "init":1, "range":1, "move":1, "ability":"TAUNT", "shape":"T", "skill":"quake", "cooldown":4},
+	{"id":"bomber", "name":"BOMBER", "cost":6, "hp":10, "atk":6, "init":3, "range":3, "move":2, "ability":"SPLASH", "shape":"O", "skill":"demolition", "cooldown":3},
 ]
+
+const SKILLS := {
+	"overclock": {"name":"OVERCLOCK", "desc":"Damage + freeze target, lalu bergerak gratis.", "name_en":"OVERCLOCK"},
+	"bulwark": {"name":"BULWARK", "desc":"Pulihkan 40% HP maksimum unit ini.", "name_en":"BULWARK"},
+	"marksman": {"name":"MARKSMAN", "desc":"Serangan 2x damage dan mengabaikan taunt.", "name_en":"MARKSMAN"},
+	"cleave": {"name":"CLEAVE", "desc":"Damage target dan semua musuh di sekitarnya.", "name_en":"CLEAVE"},
+	"barrage": {"name":"BARRAGE", "desc":"Damage semua musuh dalam jarak 2 dari target.", "name_en":"BARRAGE"},
+	"quake": {"name":"QUAKE", "desc":"Damage semua musuh dalam jarak 1 dari unit ini.", "name_en":"QUAKE"},
+	"demolition": {"name":"DEMOLITION", "desc":"Damage besar pada target dan kotak sekitarnya.", "name_en":"DEMOLITION"},
+}
 
 const TEXT := {
 	"id": {
@@ -504,6 +514,13 @@ func show_menu() -> void:
 	for feature in ["GRID 8×4", "4 UNIT", "10 WAVE", "TURN-BASED"]:
 		feature_line.add_child(create_badge(feature, COLORS.cyan))
 	hero.add_child(feature_line)
+	var showcase := HBoxContainer.new()
+	showcase.add_theme_constant_override("separation", 4)
+	for i in range(mini(CARDS.size(), 4)):
+		var art := create_hero_art(CARDS[i], 1, "player")
+		art.custom_minimum_size = Vector2(64, 64)
+		showcase.add_child(art)
+	hero.add_child(showcase)
 	var command_panel := create_hd_panel(COLORS.cyan, Vector2(360, 0))
 	root.add_child(command_panel)
 	var center := VBoxContainer.new()
@@ -572,20 +589,18 @@ func _render_shop() -> void:
 		var card_box := VBoxContainer.new()
 		card_box.add_theme_constant_override("separation", 6)
 		panel.add_child(card_box)
-		var icon := Label.new()
-		icon.text = "\n%s\n" % card.shape
-		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		icon.add_theme_font_size_override("font_size", 42)
-		icon.add_theme_color_override("font_color", COLORS.cyan)
-		card_box.add_child(icon)
+		var art := create_hero_art(card, 1, "player")
+		art.custom_minimum_size = Vector2(0, 88)
+		card_box.add_child(art)
 		var name := Label.new()
 		name.text = card.name
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name.add_theme_font_size_override("font_size", 18)
 		card_box.add_child(name)
 		card_box.add_child(create_badge(card.ability if card.ability != "-" else "STANDARD", COLORS.pink if card.ability != "-" else COLORS.muted))
+		card_box.add_child(create_badge(skill_name(card), COLORS.cyan))
 		var stats := Label.new()
-		stats.text = "HP  %02d     ATK  %02d\nINIT %02d   RNG  %02d\nMOVE %02d" % [card.hp, card.atk, card.init, card.range, card.move]
+		stats.text = "HP %02d  ATK %02d\nINIT %02d  RNG %02d  MOV %02d" % [card.hp, card.atk, card.init, card.range, card.move]
 		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stats.add_theme_color_override("font_color", COLORS.muted)
 		card_box.add_child(stats)
@@ -825,7 +840,25 @@ func start_battle() -> void:
 
 
 func _make_battle_unit(card: Dictionary, owner: String, level: int, pos: Vector2i, uid: int) -> Dictionary:
-	return {"uid":uid, "card":card, "owner":owner, "level":level, "hp":_scaled(card.hp, level), "max_hp":_scaled(card.hp, level), "atk":_scaled(card.atk, level), "pos":pos, "alive":true, "moved":false, "attacked":false, "poison":0, "frozen":false}
+	return {"uid":uid, "card":card, "owner":owner, "level":level, "hp":_scaled(card.hp, level), "max_hp":_scaled(card.hp, level), "atk":_scaled(card.atk, level), "pos":pos, "alive":true, "moved":false, "attacked":false, "poison":0, "frozen":false, "skill_cd":0}
+
+
+func skill_name(card: Dictionary) -> String:
+	var skill: Dictionary = SKILLS.get(str(card.get("skill", "")), {})
+	if skill.is_empty():
+		return "SKILL"
+	return str(skill.get("name_en" if language == "en" else "name", skill.name))
+
+
+func skill_desc(card: Dictionary) -> String:
+	var skill: Dictionary = SKILLS.get(str(card.get("skill", "")), {})
+	return str(skill.get("desc", ""))
+
+
+func create_hero_art(card: Dictionary, level: int, team: String) -> Control:
+	var art := HeroArt.new()
+	art.configure(card, level, team)
+	return art
 
 
 func _scaled(value: int, level: int) -> int:
@@ -851,6 +884,7 @@ func _begin_activation() -> void:
 		return
 	active_unit.moved = false
 	active_unit.attacked = false
+	_tick_cooldowns(active_unit)
 	if active_unit.poison > 0:
 		active_unit.hp -= active_unit.poison
 		active_unit.poison -= 1
@@ -892,12 +926,17 @@ func _render_battle() -> void:
 	left.add_child(create_section_header("UNIT AKTIF", "PLAYER COMMAND"))
 	if active_unit != null:
 		var card: Dictionary = active_unit.card
+		var art := create_hero_art(card, active_unit.level, active_unit.owner)
+		art.custom_minimum_size = Vector2(0, 80)
+		left.add_child(art)
 		var portrait := Label.new()
-		portrait.text = "\n%s\n%s · LV.%d\n\nHP %d/%d\nATK %d   MOVE %d\nRANGE %d\n" % [card.shape, card.name, active_unit.level, maxi(0, active_unit.hp), active_unit.max_hp, active_unit.atk, card.move, card.range]
+		portrait.text = "%s · LV.%d\nHP %d/%d  ATK %d\nMOVE %d  RANGE %d" % [card.name, active_unit.level, maxi(0, active_unit.hp), active_unit.max_hp, active_unit.atk, card.move, card.range]
 		portrait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		portrait.add_theme_font_size_override("font_size", 18)
+		portrait.add_theme_font_size_override("font_size", 13)
 		portrait.add_theme_color_override("font_color", COLORS.cyan if active_unit.owner == "player" else COLORS.pink)
 		left.add_child(portrait)
+		if active_unit.owner == "player":
+			left.add_child(create_badge("%s (CD:%d)" % [skill_name(card), active_unit.skill_cd], COLORS.cyan if active_unit.skill_cd == 0 else COLORS.muted))
 	left.add_child(create_badge("ROUND %02d" % round_number, COLORS.gold))
 	for unit in turn_order:
 		if unit.alive:
@@ -971,6 +1010,11 @@ func _render_battle() -> void:
 	attack.disabled = active_unit == null or active_unit.owner != "player" or active_unit.attacked
 	attack.pressed.connect(func(): action_mode = "attack"; message = "Pilih TARGET."; _render_battle())
 	controls.add_child(attack)
+	var skill_btn := _button("SKILL", Color("9b59e8"))
+	skill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skill_btn.disabled = not can_use_skill(active_unit)
+	skill_btn.pressed.connect(player_use_skill)
+	controls.add_child(skill_btn)
 	var cancel := _button(tr_key("cancel"))
 	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cancel.pressed.connect(func(): action_mode = ""; message = "Pilih perintah."; _render_battle())
@@ -1019,6 +1063,88 @@ func _legal_targets(unit) -> Array:
 	var targets := battle_units.filter(func(other): return other.alive and other.owner != unit.owner and _distance(unit.pos, other.pos) <= unit.card.range)
 	var taunts := targets.filter(func(other): return other.card.ability == "TAUNT")
 	return taunts if not taunts.is_empty() else targets
+
+
+func can_use_skill(unit) -> bool:
+	if unit == null or not unit.alive or unit.owner != "player":
+		return false
+	if unit.attacked or unit.skill_cd > 0:
+		return false
+	if str(unit.card.get("skill", "")) in ["bulwark"]:
+		return true
+	return not _legal_targets(unit).is_empty()
+
+
+func player_use_skill() -> void:
+	if not can_use_skill(active_unit):
+		return
+	var target = _nearest(active_unit, _legal_targets(active_unit)) if not _legal_targets(active_unit).is_empty() else null
+	var skill := str(active_unit.card.get("skill", ""))
+	match skill:
+		"overclock":
+			if target != null:
+				_attack(active_unit, target)
+				target.frozen = true
+				active_unit.moved = false
+			message = "OVERCLOCK! %s membekukan %s." % [active_unit.card.name, target.card.name if target != null else "-"]
+		"bulwark":
+			var heal := roundi(active_unit.max_hp * 0.4)
+			active_unit.hp = mini(active_unit.max_hp, active_unit.hp + heal)
+			message = "BULWARK! %s memulihkan %d HP." % [active_unit.card.name, heal]
+		"marksman":
+			if target != null:
+				var dmg: int = roundi(active_unit.atk * 2.0)
+				target.hp -= dmg
+				if target.hp <= 0:
+					_kill(target)
+				message = "MARKSMAN! %d damage ke %s." % [dmg, target.card.name]
+		"cleave":
+			if target != null:
+				_attack(active_unit, target)
+				for other in battle_units:
+					if other.alive and other.owner != active_unit.owner and other != target and _distance(other.pos, target.pos) <= 1:
+						other.hp -= active_unit.atk
+						if other.hp <= 0:
+							_kill(other)
+				message = "CLEAVE! %s menebas sekitar target." % active_unit.card.name
+		"barrage":
+			if target != null:
+				_attack(active_unit, target)
+				for other in battle_units:
+					if other.alive and other.owner != active_unit.owner and other != target and _distance(other.pos, target.pos) <= 2:
+						other.hp -= roundi(active_unit.atk * 0.6)
+						if other.hp <= 0:
+							_kill(other)
+				message = "BARRAGE! Serangan area pada %s." % target.card.name
+		"quake":
+			for other in battle_units:
+				if other.alive and other.owner != active_unit.owner and _distance(other.pos, active_unit.pos) <= 1:
+					other.hp -= roundi(active_unit.atk * 0.8)
+					if other.hp <= 0:
+						_kill(other)
+			message = "QUAKE! %s mengguncang sekitar." % active_unit.card.name
+		"demolition":
+			if target != null:
+				var dmg: int = roundi(active_unit.atk * 1.4)
+				target.hp -= dmg
+				if target.hp <= 0:
+					_kill(target)
+				for other in battle_units:
+					if other.alive and other.owner != active_unit.owner and other != target and _distance(other.pos, target.pos) <= 1:
+						other.hp -= roundi(active_unit.atk * 0.7)
+						if other.hp <= 0:
+							_kill(other)
+				message = "DEMOLITION! Ledakan mengenai %s." % target.card.name
+	active_unit.attacked = true
+	active_unit.skill_cd = int(active_unit.card.get("cooldown", 3))
+	action_mode = ""
+	if not _check_battle_end():
+		_render_battle()
+
+
+func _tick_cooldowns(unit) -> void:
+	if unit.skill_cd > 0:
+		unit.skill_cd -= 1
 
 
 func _distance(a: Vector2i, b: Vector2i) -> int:
