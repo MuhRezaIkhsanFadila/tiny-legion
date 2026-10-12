@@ -54,3 +54,16 @@ func test_robot_visual_factory_exists() -> void:
 		check(token.custom_minimum_size.x > 0, "robot token has display size")
 		token.free()
 	game.free()
+
+
+func test_hd_visual_factories_exist() -> void:
+	var game = load("res://main.tscn").instantiate()
+	check(game.has_method("create_hd_panel"), "HD panel factory exists")
+	check(game.has_method("create_section_header"), "section header factory exists")
+	check(game.has_method("create_backdrop"), "backdrop factory exists")
+	if game.has_method("create_hd_panel"):
+		var panel = game.create_hd_panel(Color("4ee8e8"), Vector2(240, 120))
+		check(panel is PanelContainer, "factory returns panel")
+		eq(panel.custom_minimum_size, Vector2(240, 120), "minimum retained")
+		panel.free()
+	game.free()

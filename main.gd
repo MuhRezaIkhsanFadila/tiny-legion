@@ -111,8 +111,8 @@ func _load_settings() -> void:
 
 
 func _build_shell() -> void:
-	var bg := ColorRect.new()
-	bg.color = COLORS.bg
+	var bg := create_backdrop(&"menu")
+	bg.name = "ArcadeBackdrop"
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
@@ -197,6 +197,54 @@ func _box(fill: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
 	style.content_margin_top = 7
 	style.content_margin_bottom = 7
 	return style
+
+
+func create_backdrop(mode: StringName) -> Control:
+	var backdrop := ArcadeBackdrop.new()
+	backdrop.configure(mode)
+	return backdrop
+
+
+func create_hd_panel(accent: Color, minimum := Vector2.ZERO) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = minimum
+	var style := _box(Color("1d112b"), accent.darkened(0.35), 2, 5)
+	style.shadow_color = Color(0, 0, 0, 0.55)
+	style.shadow_size = 7
+	style.shadow_offset = Vector2(5, 6)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.set_meta("hd_component", true)
+	return panel
+
+
+func create_badge(text: String, color: Color) -> Label:
+	var badge := Label.new()
+	badge.text = "  %s  " % text.to_upper()
+	badge.add_theme_font_size_override("font_size", 11)
+	badge.add_theme_color_override("font_color", COLORS.bg)
+	badge.add_theme_stylebox_override("normal", _box(color, color.lightened(0.16), 1, 8))
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return badge
+
+
+func create_section_header(title: String, kicker := "") -> VBoxContainer:
+	var block := VBoxContainer.new()
+	block.add_theme_constant_override("separation", 1)
+	if not kicker.is_empty():
+		var small := Label.new()
+		small.text = kicker.to_upper()
+		small.add_theme_font_size_override("font_size", 10)
+		small.add_theme_color_override("font_color", COLORS.cyan)
+		block.add_child(small)
+	var heading := Label.new()
+	heading.text = title
+	heading.add_theme_font_size_override("font_size", 23)
+	heading.add_theme_color_override("font_color", COLORS.text)
+	heading.add_theme_constant_override("outline_size", 5)
+	heading.add_theme_color_override("font_outline_color", Color("090610"))
+	block.add_child(heading)
+	return block
 
 
 func _clear_content() -> void:

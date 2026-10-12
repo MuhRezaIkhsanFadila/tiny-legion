@@ -49,6 +49,9 @@ func _draw() -> void:
 	draw_rect(Rect2(center + Vector2(-11, -27), Vector2(20, 6)), Color("bffcff"), true)
 	var glyph := str(card.get("shape", "R"))
 	draw_string(ThemeDB.fallback_font, center + Vector2(-5, 8), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("140d21"))
+	var owner_text := "P" if team == "player" else "E"
+	draw_rect(Rect2(size.x - 17, 3, 14, 14), Color("140d21"), true)
+	draw_string(ThemeDB.fallback_font, Vector2(size.x - 14, 14), owner_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, team_color)
 	# HP bar.
 	draw_rect(Rect2(5, size.y - 7, size.x - 10, 5), Color("140d21"), true)
 	draw_rect(Rect2(5, size.y - 7, (size.x - 10) * clampf(float(hp) / max_hp, 0, 1), 5), Color("5be37d"), true)
