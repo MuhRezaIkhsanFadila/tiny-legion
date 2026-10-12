@@ -1,0 +1,12 @@
+key,screen,reviewed_id,reviewed_en,length_ok,notes
+MENU_NEW_GAME,menu,false,false,false,
+MENU_CONTINUE,menu,false,false,false,
+MENU_SETTINGS,menu,false,false,false,
+MENU_CREDITS,menu,false,false,false,
+MENU_EXIT,menu,false,false,false,
+DRAFT_BUY,draft,false,false,false,
+DRAFT_REROLL,draft,false,false,false,
+PLACEMENT_START_BATTLE,placement,false,false,false,
+BATTLE_MOVE,battle,false,false,false,
+BATTLE_ATTACK,battle,false,false,false,
+BATTLE_END_TURN,battle,false,false,false,

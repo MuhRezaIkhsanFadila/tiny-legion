@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c1afx5yahvyfa"
+
+[deps]
+
+files=["res://team_handoffs/03-audio/audio_manifest.category.translation", "res://team_handoffs/03-audio/audio_manifest.file.translation", "res://team_handoffs/03-audio/audio_manifest.bus.translation", "res://team_handoffs/03-audio/audio_manifest.loop.translation", "res://team_handoffs/03-audio/audio_manifest.default.translation"]
+
+source_file="res://team_handoffs/03-audio/audio_manifest.csv"
+dest_files=["res://team_handoffs/03-audio/audio_manifest.category.translation", "res://team_handoffs/03-audio/audio_manifest.file.translation", "res://team_handoffs/03-audio/audio_manifest.bus.translation", "res://team_handoffs/03-audio/audio_manifest.loop.translation", "res://team_handoffs/03-audio/audio_manifest.default.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

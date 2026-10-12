@@ -1,0 +1,22 @@
+keys,id,en
+MENU_NEW_GAME,Main Baru,New Game
+MENU_CONTINUE,Lanjutkan,Continue
+MENU_SETTINGS,Pengaturan,Settings
+MENU_CREDITS,Kredit,Credits
+MENU_EXIT,Keluar,Exit
+DRAFT_BUY,Beli,Buy
+DRAFT_REROLL,Reroll,Reroll
+DRAFT_FINISH,Selesai Belanja,Finish Shopping
+PLACEMENT_AUTO_PLACE,Susun Otomatis,Auto-place
+PLACEMENT_START_BATTLE,Mulai Battle,Start Battle
+BATTLE_MOVE,Gerak,Move
+BATTLE_ATTACK,Serang,Attack
+BATTLE_CANCEL,Batal,Cancel
+BATTLE_END_TURN,Akhiri Giliran,End Turn
+RESULT_WIN,Menang,Victory
+RESULT_LOSE,Kalah,Defeat
+RESULT_DRAW,Seri,Draw
+BUILDING_HUKUM,Hukum,Hukum
+BUILDING_FTI,FTI,FTI
+BUILDING_STUDI_ISLAM,Studi Islam,Studi Islam
+BUILDING_FISIP,FISIP,FISIP

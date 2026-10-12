@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://1r8c17pcnpb4"
+
+[deps]
+
+files=["res://team_handoffs/04-balance/cards.tier.translation", "res://team_handoffs/04-balance/cards.cost.translation", "res://team_handoffs/04-balance/cards.hp.translation", "res://team_handoffs/04-balance/cards.attack.translation", "res://team_handoffs/04-balance/cards.initiative.translation", "res://team_handoffs/04-balance/cards.range.translation", "res://team_handoffs/04-balance/cards.type.translation", "res://team_handoffs/04-balance/cards.ability.translation"]
+
+source_file="res://team_handoffs/04-balance/cards.csv"
+dest_files=["res://team_handoffs/04-balance/cards.tier.translation", "res://team_handoffs/04-balance/cards.cost.translation", "res://team_handoffs/04-balance/cards.hp.translation", "res://team_handoffs/04-balance/cards.attack.translation", "res://team_handoffs/04-balance/cards.initiative.translation", "res://team_handoffs/04-balance/cards.range.translation", "res://team_handoffs/04-balance/cards.type.translation", "res://team_handoffs/04-balance/cards.ability.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

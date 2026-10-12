@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c0g3eqbvwioep"
+
+[deps]
+
+files=["res://team_handoffs/01-campus/manifest.official.translation", "res://team_handoffs/01-campus/manifest.direction.translation", "res://team_handoffs/01-campus/manifest.scene.translation", "res://team_handoffs/01-campus/manifest.status.translation"]
+
+source_file="res://team_handoffs/01-campus/manifest.csv"
+dest_files=["res://team_handoffs/01-campus/manifest.official.translation", "res://team_handoffs/01-campus/manifest.direction.translation", "res://team_handoffs/01-campus/manifest.scene.translation", "res://team_handoffs/01-campus/manifest.status.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

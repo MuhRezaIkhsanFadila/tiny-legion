@@ -1,0 +1,11 @@
+test_id,area,requirement,build_id,environment,locale,input,result,evidence,bug_id,notes
+QA-MENU-001,menu,Main Baru memulai run bersih,,Windows 11,id,mouse,NOT_RUN,,,
+QA-MENU-002,menu,Continue nonaktif tanpa save,,Windows 11,en,keyboard,NOT_RUN,,,
+QA-DRAFT-001,draft,Pembelian memotong koin dengan benar,,Windows 11,id,mouse,NOT_RUN,,,
+QA-PLACE-001,placement,Maksimal empat unit dapat ditempatkan,,Windows 11,id,mouse,NOT_RUN,,,
+QA-BATTLE-001,battle,Gerak lalu serang dapat dilakukan,,Windows 11,id,mouse,NOT_RUN,,,
+QA-BATTLE-002,battle,End Turn melanjutkan initiative,,Windows 11,en,keyboard,NOT_RUN,,,
+QA-SAVE-001,save,Continue memulihkan checkpoint,,Windows 11,id,mouse,NOT_RUN,,,
+QA-LOC-001,localization,Semua layar tampil dalam Indonesia,,Windows 11,id,mouse,NOT_RUN,,,
+QA-LOC-002,localization,Semua layar tampil dalam Inggris,,Windows 11,en,mouse,NOT_RUN,,,
+QA-BUILD-001,windows_build,EXE berjalan tanpa Godot Editor,,Windows 11,id,mouse,NOT_RUN,,,

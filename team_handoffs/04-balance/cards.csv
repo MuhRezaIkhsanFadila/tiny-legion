@@ -1,0 +1,9 @@
+card_id,tier,cost,hp,attack,initiative,range,type,ability,notes
+drone,1,1,3,1,7,1,speed,freeze,
+bot,1,2,8,2,3,1,power,none,
+sniper,1,2,4,3,5,3,technique,poison,
+blade,2,3,6,5,6,1,speed,none,
+guard,2,4,14,3,2,1,power,taunt,
+artillery,2,4,5,4,4,3,technique,splash,
+titan,3,6,25,4,1,1,power,taunt,
+bomber,3,6,10,6,3,3,technique,splash,

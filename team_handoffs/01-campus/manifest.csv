@@ -1,0 +1,5 @@
+building_id,official_name,direction,scene_path,status,notes
+hukum,Hukum,north,scenes/campus_hukum.tscn,NOT_STARTED,
+fti,FTI,south,scenes/campus_fti.tscn,NOT_STARTED,
+studi_islam,Studi Islam,east,scenes/campus_studi_islam.tscn,NOT_STARTED,
+fisip,FISIP,west,scenes/campus_fisip.tscn,NOT_STARTED,
