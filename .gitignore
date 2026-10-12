@@ -1,6 +1,7 @@
 # Godot 4
 .godot/
 *.translation
+*.csv.import
 
 # Windows export
 export.cfg
