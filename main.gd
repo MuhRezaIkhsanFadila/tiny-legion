@@ -4,6 +4,8 @@ const ROWS := 4
 const COLS := 8
 const MAX_DEPLOYED := 4
 const MAX_WAVES := 10
+const SAVE_PATH := "user://tiny_legion_run.json"
+const SETTINGS_PATH := "user://tiny_legion_settings.json"
 const COLORS := {
 	"bg": Color("140d21"),
 	"panel": Color("29183b"),
@@ -28,6 +30,25 @@ const CARDS := [
 	{"id":"bomber", "name":"BOMBER", "cost":6, "hp":10, "atk":6, "init":3, "range":3, "move":2, "ability":"SPLASH", "shape":"O"},
 ]
 
+const TEXT := {
+	"id": {
+		"menu_new":"MAIN BARU", "menu_continue":"LANJUTKAN", "menu_quit":"KELUAR",
+		"menu_sub":"TACTICAL CAMPUS ARENA", "language":"BAHASA: INDONESIA",
+		"shop":"TOKO UNIT", "placement":"LAPANGAN KAMPUS // PENEMPATAN",
+		"battle":"BATTLE", "move":"GERAK", "attack":"SERANG", "cancel":"BATAL",
+		"end_turn":"AKHIRI GILIRAN", "continue":"LANJUT", "main_again":"MAIN LAGI",
+		"back_menu":"KEMBALI KE MENU",
+	},
+	"en": {
+		"menu_new":"NEW GAME", "menu_continue":"CONTINUE", "menu_quit":"QUIT",
+		"menu_sub":"TACTICAL CAMPUS ARENA", "language":"LANGUAGE: ENGLISH",
+		"shop":"UNIT SHOP", "placement":"CAMPUS FIELD // PLACEMENT",
+		"battle":"BATTLE", "move":"MOVE", "attack":"ATTACK", "cancel":"CANCEL",
+		"end_turn":"END TURN", "continue":"CONTINUE", "main_again":"PLAY AGAIN",
+		"back_menu":"BACK TO MENU",
+	},
+}
+
 var phase := "MENU"
 var player_hp := 100
 var coins := 5
@@ -44,6 +65,7 @@ var selected_roster_id := -1
 var action_mode := ""
 var message := ""
 var next_unit_id := 1
+var language := "id"
 
 var root_ui: Control
 var header: HBoxContainer
@@ -56,8 +78,36 @@ var phase_label: Label
 
 
 func _ready() -> void:
+	_load_settings()
 	_build_shell()
 	show_menu()
+
+
+func tr_key(key: String) -> String:
+	return TEXT.get(language, TEXT.id).get(key, key)
+
+
+func set_language(locale: String) -> void:
+	if locale not in ["id", "en"]:
+		return
+	language = locale
+	_save_settings()
+	if root_ui != null:
+		_render_current_phase()
+
+
+func _save_settings() -> void:
+	var file := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"language":language}))
+
+
+func _load_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
+	if data is Dictionary and data.get("language", "id") in ["id", "en"]:
+		language = data.language
 
 
 func _build_shell() -> void:
@@ -162,6 +212,109 @@ func _sync_header() -> void:
 	footer_label.text = message
 
 
+func _render_current_phase() -> void:
+	match phase:
+		"MENU": show_menu()
+		"DRAFT": _render_shop()
+		"PLACEMENT": _render_placement()
+		"BATTLE":
+			phase = "PLACEMENT"
+			_render_placement()
+		"REWARD": _render_reward(false)
+		"WIN": _show_run_end(true)
+		"GAME OVER": _show_run_end(false)
+
+
+func serialize_run() -> Dictionary:
+	var roster_data := []
+	for item in roster:
+		roster_data.append({"uid":item.uid, "card_id":item.card.id, "level":item.level})
+	var placement_data := {}
+	for uid in placement:
+		var pos: Vector2i = placement[uid]
+		placement_data[str(uid)] = [pos.x, pos.y]
+	return {"version":1, "phase":"PLACEMENT" if phase == "BATTLE" else phase,
+		"player_hp":player_hp, "coins":coins, "wave":wave, "next_unit_id":next_unit_id,
+		"roster":roster_data, "placement":placement_data}
+
+
+func restore_run_data(data: Dictionary) -> bool:
+	if int(data.get("version", 0)) != 1:
+		return false
+	var saved_wave := int(data.get("wave", 0))
+	var saved_hp := int(data.get("player_hp", -1))
+	var saved_coins := int(data.get("coins", -1))
+	if saved_wave < 1 or saved_wave > MAX_WAVES or saved_hp < 0 or saved_hp > 100 or saved_coins < 0 or saved_coins > 20:
+		return false
+	var restored_roster := []
+	for item in data.get("roster", []):
+		var card := _card_by_id(str(item.get("card_id", "")))
+		var level := int(item.get("level", 0))
+		if card.is_empty() or level < 1 or level > 3:
+			return false
+		restored_roster.append({"uid":int(item.uid), "card":card, "level":level})
+	var restored_placement := {}
+	for uid_text in data.get("placement", {}):
+		var coords = data.placement[uid_text]
+		if not coords is Array or coords.size() != 2:
+			return false
+		var pos := Vector2i(int(coords[0]), int(coords[1]))
+		if pos.x < 0 or pos.x >= 4 or pos.y < 0 or pos.y >= ROWS:
+			return false
+		restored_placement[int(uid_text)] = pos
+	player_hp = saved_hp
+	coins = saved_coins
+	wave = saved_wave
+	next_unit_id = int(data.get("next_unit_id", 1))
+	roster = restored_roster
+	placement = restored_placement
+	phase = str(data.get("phase", "DRAFT"))
+	if phase not in ["DRAFT", "PLACEMENT", "REWARD"]:
+		phase = "DRAFT"
+	return true
+
+
+func _card_by_id(card_id: String) -> Dictionary:
+	for card in CARDS:
+		if card.id == card_id:
+			return card
+	return {}
+
+
+func save_run() -> void:
+	var file := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify(serialize_run()))
+	file.close()
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH + ".tmp"))
+	if not parsed is Dictionary:
+		DirAccess.remove_absolute(SAVE_PATH + ".tmp")
+		return
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+	DirAccess.rename_absolute(SAVE_PATH + ".tmp", SAVE_PATH)
+
+
+func continue_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if not data is Dictionary or not restore_run_data(data):
+		message = "Save rusak. Mulai permainan baru."
+		show_menu()
+		return
+	message = "Run wave %d dilanjutkan." % wave
+	_render_current_phase()
+
+
+func _has_save() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	return data is Dictionary and int(data.get("version", 0)) == 1
+
+
 func _button(text: String, color := Color()) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -198,19 +351,26 @@ func show_menu() -> void:
 	logo.add_theme_font_size_override("font_size", 48)
 	center.add_child(logo)
 	var sub := Label.new()
-	sub.text = "TACTICAL CAMPUS ARENA"
+	sub.text = tr_key("menu_sub")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override("font_color", COLORS.cyan)
 	center.add_child(sub)
-	var new_game := _button("MAIN BARU", COLORS.gold)
+	var new_game := _button(tr_key("menu_new"), COLORS.gold)
 	new_game.pressed.connect(start_new_game)
 	center.add_child(new_game)
+	var continue_button := _button(tr_key("menu_continue"), COLORS.cyan)
+	continue_button.disabled = not _has_save()
+	continue_button.pressed.connect(continue_game)
+	center.add_child(continue_button)
+	var lang := _button(tr_key("language"))
+	lang.pressed.connect(func(): set_language("en" if language == "id" else "id"))
+	center.add_child(lang)
 	var preview := Label.new()
 	preview.text = "Grid 8x4  |  4 unit  |  10 wave  |  turn-based"
 	preview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	preview.add_theme_color_override("font_color", COLORS.muted)
 	center.add_child(preview)
-	var quit := _button("KELUAR")
+	var quit := _button(tr_key("menu_quit"))
 	quit.pressed.connect(func(): get_tree().quit())
 	center.add_child(quit)
 	_sync_header()
@@ -231,6 +391,7 @@ func open_shop() -> void:
 	action_mode = ""
 	_roll_shop()
 	message = "Beli unit, lalu lanjutkan ke penempatan. Reroll berharga 1 koin."
+	save_run()
 	_render_shop()
 
 
@@ -246,7 +407,7 @@ func _render_shop() -> void:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 12)
 	content.add_child(page)
-	page.add_child(_title("TOKO UNIT // WAVE %d" % wave))
+	page.add_child(_title("%s // WAVE %d" % [tr_key("shop"), wave]))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 9)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -312,6 +473,7 @@ func _buy_shop_slot(index: int) -> void:
 	shop.remove_at(index)
 	_try_merge()
 	message = "%s masuk roster." % card.name
+	save_run()
 	_render_shop()
 
 
@@ -335,6 +497,7 @@ func _reroll_shop() -> void:
 	coins -= 1
 	_roll_shop()
 	message = "Penawaran toko diacak ulang."
+	save_run()
 	_render_shop()
 
 
@@ -350,6 +513,7 @@ func _open_placement() -> void:
 	selected_roster_id = -1
 	placement.clear()
 	message = "Pilih unit di roster, lalu pilih kotak pada empat kolom kiri."
+	save_run()
 	_render_placement()
 
 
@@ -361,7 +525,7 @@ func _render_placement() -> void:
 	var board_box := VBoxContainer.new()
 	board_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(board_box)
-	board_box.add_child(_title("LAPANGAN KAMPUS // PENEMPATAN"))
+	board_box.add_child(_title(tr_key("placement")))
 	var north := _building_label("UTARA // HUKUM")
 	board_box.add_child(north)
 	var board_row := HBoxContainer.new()
@@ -473,6 +637,7 @@ func start_battle() -> void:
 	if placement.is_empty():
 		return
 	phase = "BATTLE"
+	save_run()
 	battle_units.clear()
 	for uid in placement:
 		var item = _roster_item(uid)
@@ -613,18 +778,18 @@ func _render_battle() -> void:
 	controls.add_theme_constant_override("separation", 9)
 	layout.add_child(controls)
 	controls.add_child(_title("PERINTAH", COLORS.cyan))
-	var move := _button("GERAK", COLORS.cyan)
+	var move := _button(tr_key("move"), COLORS.cyan)
 	move.disabled = active_unit == null or active_unit.owner != "player" or active_unit.moved or active_unit.attacked
 	move.pressed.connect(func(): action_mode = "move"; message = "Pilih kotak MOVE."; _render_battle())
 	controls.add_child(move)
-	var attack := _button("SERANG", COLORS.pink)
+	var attack := _button(tr_key("attack"), COLORS.pink)
 	attack.disabled = active_unit == null or active_unit.owner != "player" or active_unit.attacked
 	attack.pressed.connect(func(): action_mode = "attack"; message = "Pilih TARGET."; _render_battle())
 	controls.add_child(attack)
-	var cancel := _button("BATAL")
+	var cancel := _button(tr_key("cancel"))
 	cancel.pressed.connect(func(): action_mode = ""; message = "Pilih perintah."; _render_battle())
 	controls.add_child(cancel)
-	var end := _button("AKHIRI GILIRAN", COLORS.gold)
+	var end := _button(tr_key("end_turn"), COLORS.gold)
 	end.pressed.connect(end_player_turn)
 	controls.add_child(end)
 	var info := Label.new()
@@ -771,6 +936,7 @@ func _finish_battle(won: bool) -> void:
 		player_hp = maxi(0, player_hp - 10)
 		coins = mini(20, coins + 4)
 		message = "KALAH. -10 HP, +4 koin."
+	save_run()
 	_render_reward(won)
 
 
@@ -791,7 +957,7 @@ func _render_reward(won: bool) -> void:
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary.add_theme_font_size_override("font_size", 20)
 	center.add_child(summary)
-	var next := _button("LANJUT", COLORS.gold)
+	var next := _button(tr_key("continue"), COLORS.gold)
 	next.pressed.connect(_continue_after_reward.bind(won))
 	center.add_child(next)
 	_sync_header()
@@ -810,6 +976,8 @@ func _continue_after_reward(won: bool) -> void:
 
 func _show_run_end(victory: bool) -> void:
 	phase = "WIN" if victory else "GAME OVER"
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
 	message = "Run selesai."
 	_clear_content()
 	var center := VBoxContainer.new()
@@ -826,10 +994,10 @@ func _show_run_end(victory: bool) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 20)
 	center.add_child(info)
-	var again := _button("MAIN LAGI", COLORS.cyan)
+	var again := _button(tr_key("main_again"), COLORS.cyan)
 	again.pressed.connect(start_new_game)
 	center.add_child(again)
-	var menu := _button("KEMBALI KE MENU")
+	var menu := _button(tr_key("back_menu"))
 	menu.pressed.connect(show_menu)
 	center.add_child(menu)
 	_sync_header()

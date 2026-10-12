@@ -16,3 +16,30 @@ func test_main_scene_exposes_playable_flow() -> void:
 	check(game.has_method("start_battle"), "battle flow exists")
 	check(game.has_method("end_player_turn"), "turn control exists")
 	game.free()
+
+
+func test_run_state_round_trip_and_language_switch() -> void:
+	var game = load("res://main.tscn").instantiate()
+	check(game.has_method("serialize_run"), "run can be serialized")
+	check(game.has_method("restore_run_data"), "run can be restored")
+	check(game.has_method("set_language"), "language can change")
+	if not game.has_method("serialize_run") or not game.has_method("restore_run_data"):
+		game.free()
+		return
+	game.player_hp = 70
+	game.coins = 14
+	game.wave = 6
+	game.phase = "PLACEMENT"
+	var snapshot: Dictionary = game.serialize_run()
+	game.player_hp = 1
+	game.coins = 0
+	game.wave = 1
+	check(game.restore_run_data(snapshot), "valid run restores")
+	eq(game.player_hp, 70, "hp restored")
+	eq(game.coins, 14, "coins restored")
+	eq(game.wave, 6, "wave restored")
+	game.set_language("en")
+	eq(game.tr_key("menu_new"), "NEW GAME", "English copy")
+	game.set_language("id")
+	eq(game.tr_key("menu_new"), "MAIN BARU", "Indonesian copy")
+	game.free()
