@@ -1,5 +1,835 @@
 extends Node
 
+const ROWS := 4
+const COLS := 8
+const MAX_DEPLOYED := 4
+const MAX_WAVES := 10
+const COLORS := {
+	"bg": Color("140d21"),
+	"panel": Color("29183b"),
+	"panel_alt": Color("3a2250"),
+	"border": Color("74469a"),
+	"cyan": Color("4ee8e8"),
+	"pink": Color("ff5c96"),
+	"gold": Color("ffd65a"),
+	"green": Color("5be37d"),
+	"text": Color("fff8e8"),
+	"muted": Color("b7a8cb"),
+}
+
+const CARDS := [
+	{"id":"drone", "name":"DRONE", "cost":1, "hp":3, "atk":1, "init":7, "range":1, "move":3, "ability":"FREEZE", "shape":"D"},
+	{"id":"bot", "name":"BOT", "cost":2, "hp":8, "atk":2, "init":3, "range":1, "move":1, "ability":"-", "shape":"B"},
+	{"id":"sniper", "name":"SNIPER", "cost":2, "hp":4, "atk":3, "init":5, "range":3, "move":2, "ability":"POISON", "shape":"S"},
+	{"id":"blade", "name":"BLADE", "cost":3, "hp":6, "atk":5, "init":6, "range":1, "move":3, "ability":"-", "shape":"X"},
+	{"id":"guard", "name":"GUARD", "cost":4, "hp":14, "atk":3, "init":2, "range":1, "move":1, "ability":"TAUNT", "shape":"G"},
+	{"id":"artillery", "name":"ARTILLERY", "cost":4, "hp":5, "atk":4, "init":4, "range":3, "move":2, "ability":"SPLASH", "shape":"A"},
+	{"id":"titan", "name":"TITAN", "cost":6, "hp":25, "atk":4, "init":1, "range":1, "move":1, "ability":"TAUNT", "shape":"T"},
+	{"id":"bomber", "name":"BOMBER", "cost":6, "hp":10, "atk":6, "init":3, "range":3, "move":2, "ability":"SPLASH", "shape":"O"},
+]
+
+var phase := "MENU"
+var player_hp := 100
+var coins := 5
+var wave := 1
+var roster: Array = []
+var placement := {}
+var shop: Array = []
+var battle_units: Array = []
+var turn_order: Array = []
+var turn_index := 0
+var round_number := 1
+var active_unit = null
+var selected_roster_id := -1
+var action_mode := ""
+var message := ""
+var next_unit_id := 1
+
+var root_ui: Control
+var header: HBoxContainer
+var content: Control
+var footer_label: Label
+var hp_label: Label
+var coin_label: Label
+var wave_label: Label
+var phase_label: Label
+
 
 func _ready() -> void:
-	pass
+	_build_shell()
+	show_menu()
+
+
+func _build_shell() -> void:
+	var bg := ColorRect.new()
+	bg.color = COLORS.bg
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	root_ui = VBoxContainer.new()
+	root_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_ui.add_theme_constant_override("separation", 10)
+	root_ui.offset_left = 18
+	root_ui.offset_top = 14
+	root_ui.offset_right = -18
+	root_ui.offset_bottom = -14
+	add_child(root_ui)
+
+	header = HBoxContainer.new()
+	header.custom_minimum_size.y = 64
+	header.add_theme_constant_override("separation", 10)
+	root_ui.add_child(header)
+	_build_header()
+
+	content = MarginContainer.new()
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_ui.add_child(content)
+
+	var footer := PanelContainer.new()
+	footer.custom_minimum_size.y = 42
+	footer.add_theme_stylebox_override("panel", _box(COLORS.panel, COLORS.border, 2, 4))
+	root_ui.add_child(footer)
+	footer_label = Label.new()
+	footer_label.text = "Tiny Legion tactical prototype"
+	footer_label.add_theme_color_override("font_color", COLORS.muted)
+	footer_label.add_theme_font_size_override("font_size", 14)
+	footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	footer.add_child(footer_label)
+
+
+func _build_header() -> void:
+	var brand := Label.new()
+	brand.text = "TINY LEGION\nCAMPUS TACTICAL COMMAND"
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brand.add_theme_color_override("font_color", COLORS.gold)
+	brand.add_theme_font_size_override("font_size", 23)
+	header.add_child(brand)
+	phase_label = _stat("PHASE", "MENU", COLORS.pink)
+	hp_label = _stat("MARKAS", "HP 100", COLORS.green)
+	coin_label = _stat("KOIN", "5", COLORS.gold)
+	wave_label = _stat("WAVE", "1/10", COLORS.cyan)
+	header.add_child(phase_label.get_parent().get_parent())
+	header.add_child(hp_label.get_parent().get_parent())
+	header.add_child(coin_label.get_parent().get_parent())
+	header.add_child(wave_label.get_parent().get_parent())
+
+
+func _stat(title: String, value: String, color: Color) -> Label:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(100, 58)
+	panel.add_theme_stylebox_override("panel", _box(COLORS.panel, COLORS.border, 2, 3))
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	var small := Label.new()
+	small.text = title
+	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	small.add_theme_color_override("font_color", COLORS.muted)
+	small.add_theme_font_size_override("font_size", 10)
+	box.add_child(small)
+	var label := Label.new()
+	label.text = value
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", 18)
+	box.add_child(label)
+	return label
+
+
+func _box(fill: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(width)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
+	return style
+
+
+func _clear_content() -> void:
+	for child in content.get_children():
+		child.queue_free()
+
+
+func _sync_header() -> void:
+	phase_label.text = phase
+	hp_label.text = "HP %d" % player_hp
+	coin_label.text = str(coins)
+	wave_label.text = "%d/10" % wave
+	footer_label.text = message
+
+
+func _button(text: String, color := Color()) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size.y = 44
+	button.add_theme_font_size_override("font_size", 15)
+	var base: Color = color if color != Color() else COLORS.panel_alt
+	button.add_theme_stylebox_override("normal", _box(base, COLORS.border, 2, 3))
+	button.add_theme_stylebox_override("hover", _box(base.lightened(0.12), COLORS.gold, 2, 3))
+	button.add_theme_stylebox_override("pressed", _box(base.darkened(0.12), COLORS.cyan, 2, 3))
+	button.add_theme_color_override("font_color", COLORS.text if color == Color() else COLORS.bg)
+	return button
+
+
+func _title(text: String, color := Color()) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 28)
+	label.add_theme_color_override("font_color", color if color != Color() else COLORS.gold)
+	return label
+
+
+func show_menu() -> void:
+	phase = "MENU"
+	message = "Bangun pasukan robot dan pertahankan lapangan kampus."
+	_clear_content()
+	var center := VBoxContainer.new()
+	center.set_anchors_preset(Control.PRESET_CENTER)
+	center.position = Vector2(430, 95)
+	center.size = Vector2(390, 430)
+	center.add_theme_constant_override("separation", 12)
+	content.add_child(center)
+	var logo := _title("TINY LEGION", COLORS.gold)
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	logo.add_theme_font_size_override("font_size", 48)
+	center.add_child(logo)
+	var sub := Label.new()
+	sub.text = "TACTICAL CAMPUS ARENA"
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override("font_color", COLORS.cyan)
+	center.add_child(sub)
+	var new_game := _button("MAIN BARU", COLORS.gold)
+	new_game.pressed.connect(start_new_game)
+	center.add_child(new_game)
+	var preview := Label.new()
+	preview.text = "Grid 8x4  |  4 unit  |  10 wave  |  turn-based"
+	preview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	preview.add_theme_color_override("font_color", COLORS.muted)
+	center.add_child(preview)
+	var quit := _button("KELUAR")
+	quit.pressed.connect(func(): get_tree().quit())
+	center.add_child(quit)
+	_sync_header()
+
+
+func start_new_game() -> void:
+	player_hp = 100
+	coins = 5
+	wave = 1
+	roster.clear()
+	placement.clear()
+	next_unit_id = 1
+	open_shop()
+
+
+func open_shop() -> void:
+	phase = "DRAFT"
+	action_mode = ""
+	_roll_shop()
+	message = "Beli unit, lalu lanjutkan ke penempatan. Reroll berharga 1 koin."
+	_render_shop()
+
+
+func _roll_shop() -> void:
+	shop.clear()
+	for i in range(5):
+		var max_index: int = mini(CARDS.size() - 1, 2 + int(wave / 3))
+		shop.append(CARDS[randi_range(0, max_index)])
+
+
+func _render_shop() -> void:
+	_clear_content()
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 12)
+	content.add_child(page)
+	page.add_child(_title("TOKO UNIT // WAVE %d" % wave))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(row)
+	for i in range(shop.size()):
+		var card = shop[i]
+		var panel := PanelContainer.new()
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.add_theme_stylebox_override("panel", _box(COLORS.panel, COLORS.border, 2, 5))
+		row.add_child(panel)
+		var card_box := VBoxContainer.new()
+		card_box.add_theme_constant_override("separation", 6)
+		panel.add_child(card_box)
+		var icon := Label.new()
+		icon.text = "[ %s ]" % card.shape
+		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		icon.add_theme_font_size_override("font_size", 38)
+		icon.add_theme_color_override("font_color", COLORS.cyan)
+		card_box.add_child(icon)
+		var name := Label.new()
+		name.text = card.name
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.add_theme_font_size_override("font_size", 18)
+		card_box.add_child(name)
+		var stats := Label.new()
+		stats.text = "HP %d\nATK %d  INIT %d\nRANGE %d  MOVE %d\n%s" % [card.hp, card.atk, card.init, card.range, card.move, card.ability]
+		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stats.add_theme_color_override("font_color", COLORS.muted)
+		card_box.add_child(stats)
+		var buy := _button("BELI - %d KOIN" % card.cost, COLORS.gold)
+		buy.disabled = coins < card.cost
+		buy.pressed.connect(_buy_shop_slot.bind(i))
+		card_box.add_child(buy)
+	var bench := Label.new()
+	bench.text = "ROSTER (%d): %s" % [roster.size(), _roster_names()]
+	bench.add_theme_color_override("font_color", COLORS.green)
+	page.add_child(bench)
+	var controls := HBoxContainer.new()
+	page.add_child(controls)
+	var reroll := _button("REROLL (1 KOIN)")
+	reroll.disabled = coins < 1
+	reroll.pressed.connect(_reroll_shop)
+	controls.add_child(reroll)
+	var place := _button("LANJUT PENEMPATAN", COLORS.cyan)
+	place.disabled = roster.is_empty()
+	place.pressed.connect(_open_placement)
+	place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controls.add_child(place)
+	_sync_header()
+
+
+func _buy_shop_slot(index: int) -> void:
+	if index < 0 or index >= shop.size():
+		return
+	var card = shop[index]
+	if coins < card.cost:
+		message = "Koin tidak cukup."
+		_sync_header()
+		return
+	coins -= card.cost
+	roster.append({"uid":next_unit_id, "card":card, "level":1})
+	next_unit_id += 1
+	shop.remove_at(index)
+	_try_merge()
+	message = "%s masuk roster." % card.name
+	_render_shop()
+
+
+func _try_merge() -> void:
+	for card in CARDS:
+		for level in [1, 2]:
+			var matches := roster.filter(func(item): return item.card.id == card.id and item.level == level)
+			if matches.size() >= 3:
+				var keep = matches[0]
+				var remove_ids := [matches[1].uid, matches[2].uid]
+				roster = roster.filter(func(item): return item.uid not in remove_ids)
+				keep.level += 1
+				message = "%s naik ke level %d!" % [card.name, keep.level]
+				_try_merge()
+				return
+
+
+func _reroll_shop() -> void:
+	if coins < 1:
+		return
+	coins -= 1
+	_roll_shop()
+	message = "Penawaran toko diacak ulang."
+	_render_shop()
+
+
+func _roster_names() -> String:
+	var names: Array[String] = []
+	for item in roster:
+		names.append("%s L%d" % [item.card.name, item.level])
+	return ", ".join(names) if not names.is_empty() else "Kosong"
+
+
+func _open_placement() -> void:
+	phase = "PLACEMENT"
+	selected_roster_id = -1
+	placement.clear()
+	message = "Pilih unit di roster, lalu pilih kotak pada empat kolom kiri."
+	_render_placement()
+
+
+func _render_placement() -> void:
+	_clear_content()
+	var layout := HBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	content.add_child(layout)
+	var board_box := VBoxContainer.new()
+	board_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(board_box)
+	board_box.add_child(_title("LAPANGAN KAMPUS // PENEMPATAN"))
+	var north := _building_label("UTARA // HUKUM")
+	board_box.add_child(north)
+	var board_row := HBoxContainer.new()
+	board_box.add_child(board_row)
+	board_row.add_child(_side_building("BARAT\nFISIP"))
+	var grid := GridContainer.new()
+	grid.columns = COLS
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	board_row.add_child(grid)
+	for y in range(ROWS):
+		for x in range(COLS):
+			var cell := _button("")
+			cell.custom_minimum_size = Vector2(82, 76)
+			cell.disabled = x >= 4
+			var uid := _placement_at(Vector2i(x, y))
+			if uid != -1:
+				var item = _roster_item(uid)
+				cell.text = "%s\nL%d" % [item.card.shape, item.level]
+			cell.pressed.connect(_placement_cell_clicked.bind(Vector2i(x, y)))
+			grid.add_child(cell)
+	board_row.add_child(_side_building("TIMUR\nSTUDI ISLAM"))
+	board_box.add_child(_building_label("SELATAN // FTI"))
+
+	var side := VBoxContainer.new()
+	side.custom_minimum_size.x = 260
+	side.add_theme_constant_override("separation", 8)
+	layout.add_child(side)
+	side.add_child(_title("ROSTER %d/%d" % [placement.size(), MAX_DEPLOYED], COLORS.cyan))
+	for item in roster:
+		var button := _button("%s  L%d  HP %d  ATK %d" % [item.card.name, item.level, _scaled(item.card.hp, item.level), _scaled(item.card.atk, item.level)])
+		button.disabled = placement.has(item.uid)
+		if item.uid == selected_roster_id:
+			button.add_theme_stylebox_override("normal", _box(COLORS.panel_alt, COLORS.gold, 3, 3))
+		button.pressed.connect(_select_roster.bind(item.uid))
+		side.add_child(button)
+	var auto := _button("SUSUN OTOMATIS")
+	auto.pressed.connect(_auto_place)
+	side.add_child(auto)
+	var start := _button("MULAI BATTLE", COLORS.pink)
+	start.disabled = placement.is_empty()
+	start.pressed.connect(start_battle)
+	side.add_child(start)
+	_sync_header()
+
+
+func _building_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", COLORS.gold)
+	label.add_theme_font_size_override("font_size", 14)
+	return label
+
+
+func _side_building(text: String) -> Label:
+	var label := _building_label(text)
+	label.custom_minimum_size.x = 95
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return label
+
+
+func _select_roster(uid: int) -> void:
+	selected_roster_id = uid
+	message = "Pilih kotak kosong di zona kiri."
+	_render_placement()
+
+
+func _placement_cell_clicked(pos: Vector2i) -> void:
+	var existing := _placement_at(pos)
+	if existing != -1:
+		placement.erase(existing)
+		message = "Unit dikembalikan ke roster."
+	elif selected_roster_id != -1 and placement.size() < MAX_DEPLOYED:
+		placement[selected_roster_id] = pos
+		selected_roster_id = -1
+		message = "Unit ditempatkan."
+	_render_placement()
+
+
+func _placement_at(pos: Vector2i) -> int:
+	for uid in placement:
+		if placement[uid] == pos:
+			return uid
+	return -1
+
+
+func _roster_item(uid: int):
+	for item in roster:
+		if item.uid == uid:
+			return item
+	return null
+
+
+func _auto_place() -> void:
+	placement.clear()
+	var index := 0
+	for item in roster:
+		if index >= MAX_DEPLOYED:
+			break
+		placement[item.uid] = Vector2i(index % 2, int(index / 2))
+		index += 1
+	message = "%d unit disusun otomatis." % placement.size()
+	_render_placement()
+
+
+func start_battle() -> void:
+	if placement.is_empty():
+		return
+	phase = "BATTLE"
+	battle_units.clear()
+	for uid in placement:
+		var item = _roster_item(uid)
+		battle_units.append(_make_battle_unit(item.card, "player", item.level, placement[uid], item.uid))
+	var enemy_count: int = mini(2 + int((wave - 1) / 2), 6)
+	for i in range(enemy_count):
+		var pool_max: int = mini(CARDS.size() - 1, 1 + int(wave / 2))
+		var card = CARDS[(i + wave - 1) % (pool_max + 1)]
+		var level := 2 if wave >= 8 else 1
+		var enemy := _make_battle_unit(card, "enemy", level, Vector2i(7 - int(i / ROWS), i % ROWS), 1000 + i)
+		if wave == 10:
+			enemy.hp = roundi(enemy.hp * 1.5)
+			enemy.max_hp = enemy.hp
+		battle_units.append(enemy)
+	round_number = 1
+	_build_turn_order()
+	turn_index = 0
+	action_mode = ""
+	message = "Battle dimulai. Initiative tertinggi bergerak lebih dulu."
+	_begin_activation()
+
+
+func _make_battle_unit(card: Dictionary, owner: String, level: int, pos: Vector2i, uid: int) -> Dictionary:
+	return {"uid":uid, "card":card, "owner":owner, "level":level, "hp":_scaled(card.hp, level), "max_hp":_scaled(card.hp, level), "atk":_scaled(card.atk, level), "pos":pos, "alive":true, "moved":false, "attacked":false, "poison":0, "frozen":false}
+
+
+func _scaled(value: int, level: int) -> int:
+	return roundi(value * (1.0 if level == 1 else 1.5 if level == 2 else 2.0))
+
+
+func _build_turn_order() -> void:
+	turn_order = battle_units.filter(func(unit): return unit.alive)
+	turn_order.sort_custom(func(a, b): return a.card.init > b.card.init if a.card.init != b.card.init else a.uid < b.uid)
+
+
+func _begin_activation() -> void:
+	if _check_battle_end():
+		return
+	if turn_index >= turn_order.size():
+		round_number += 1
+		_build_turn_order()
+		turn_index = 0
+	active_unit = turn_order[turn_index]
+	if not active_unit.alive:
+		turn_index += 1
+		_begin_activation()
+		return
+	active_unit.moved = false
+	active_unit.attacked = false
+	if active_unit.poison > 0:
+		active_unit.hp -= active_unit.poison
+		active_unit.poison -= 1
+		message = "%s terkena poison." % active_unit.card.name
+		if active_unit.hp <= 0:
+			_kill(active_unit)
+			turn_index += 1
+			_begin_activation()
+			return
+	if active_unit.frozen:
+		active_unit.frozen = false
+		message = "%s kehilangan giliran karena freeze." % active_unit.card.name
+		turn_index += 1
+		_begin_activation()
+		return
+	if active_unit.owner == "enemy":
+		_enemy_action(active_unit)
+		turn_index += 1
+		_begin_activation()
+	else:
+		message = "Giliran %s. Pilih GERAK atau SERANG." % active_unit.card.name
+		_render_battle()
+
+
+func _render_battle() -> void:
+	_clear_content()
+	var layout := HBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	content.add_child(layout)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 230
+	layout.add_child(left)
+	left.add_child(_title("UNIT AKTIF", COLORS.gold))
+	if active_unit != null:
+		var card: Dictionary = active_unit.card
+		var portrait := Label.new()
+		portrait.text = "\n[ %s ]\n%s  LV.%d\nHP %d/%d\nATK %d  MOVE %d\nRANGE %d  %s\n" % [card.shape, card.name, active_unit.level, maxi(0, active_unit.hp), active_unit.max_hp, active_unit.atk, card.move, card.range, card.ability]
+		portrait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		portrait.add_theme_font_size_override("font_size", 18)
+		portrait.add_theme_color_override("font_color", COLORS.cyan if active_unit.owner == "player" else COLORS.pink)
+		left.add_child(portrait)
+	left.add_child(_title("ROUND %d" % round_number, COLORS.muted))
+	for unit in turn_order:
+		if unit.alive:
+			var turn := Label.new()
+			turn.text = "%s  %s  INIT %d" % [">" if unit == active_unit else " ", unit.card.name, unit.card.init]
+			turn.add_theme_color_override("font_color", COLORS.cyan if unit.owner == "player" else COLORS.pink)
+			left.add_child(turn)
+
+	var center := VBoxContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(center)
+	center.add_child(_building_label("UTARA // HUKUM"))
+	var middle := HBoxContainer.new()
+	center.add_child(middle)
+	middle.add_child(_side_building("BARAT\nFISIP"))
+	var grid := GridContainer.new()
+	grid.columns = COLS
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	middle.add_child(grid)
+	var legal_moves := _legal_moves(active_unit) if action_mode == "move" else []
+	var legal_targets := _legal_targets(active_unit) if action_mode == "attack" else []
+	for y in range(ROWS):
+		for x in range(COLS):
+			var pos := Vector2i(x, y)
+			var unit = _battle_at(pos)
+			var cell := _button("")
+			cell.custom_minimum_size = Vector2(78, 76)
+			if unit != null:
+				cell.text = "%s %s\nHP %d" % [unit.card.shape, "P" if unit.owner == "player" else "E", maxi(0, unit.hp)]
+				cell.add_theme_color_override("font_color", COLORS.cyan if unit.owner == "player" else COLORS.pink)
+			if pos in legal_moves:
+				cell.text = (cell.text + "\nMOVE").strip_edges()
+				cell.add_theme_stylebox_override("normal", _box(Color("205b68"), COLORS.cyan, 3, 2))
+			if unit in legal_targets:
+				cell.text += "\nTARGET"
+				cell.add_theme_stylebox_override("normal", _box(Color("6b2948"), COLORS.pink, 3, 2))
+			if unit == active_unit:
+				cell.add_theme_stylebox_override("normal", _box(COLORS.panel_alt, COLORS.gold, 3, 2))
+			cell.pressed.connect(_battle_cell_clicked.bind(pos))
+			grid.add_child(cell)
+	middle.add_child(_side_building("TIMUR\nSTUDI ISLAM"))
+	center.add_child(_building_label("SELATAN // FTI"))
+
+	var controls := VBoxContainer.new()
+	controls.custom_minimum_size.x = 245
+	controls.add_theme_constant_override("separation", 9)
+	layout.add_child(controls)
+	controls.add_child(_title("PERINTAH", COLORS.cyan))
+	var move := _button("GERAK", COLORS.cyan)
+	move.disabled = active_unit == null or active_unit.owner != "player" or active_unit.moved or active_unit.attacked
+	move.pressed.connect(func(): action_mode = "move"; message = "Pilih kotak MOVE."; _render_battle())
+	controls.add_child(move)
+	var attack := _button("SERANG", COLORS.pink)
+	attack.disabled = active_unit == null or active_unit.owner != "player" or active_unit.attacked
+	attack.pressed.connect(func(): action_mode = "attack"; message = "Pilih TARGET."; _render_battle())
+	controls.add_child(attack)
+	var cancel := _button("BATAL")
+	cancel.pressed.connect(func(): action_mode = ""; message = "Pilih perintah."; _render_battle())
+	controls.add_child(cancel)
+	var end := _button("AKHIRI GILIRAN", COLORS.gold)
+	end.pressed.connect(end_player_turn)
+	controls.add_child(end)
+	var info := Label.new()
+	info.text = "Cyan = player\nPink = enemy\nGold = unit aktif\n\nGerak opsional, lalu serang opsional."
+	info.add_theme_color_override("font_color", COLORS.muted)
+	controls.add_child(info)
+	_sync_header()
+
+
+func _battle_cell_clicked(pos: Vector2i) -> void:
+	if active_unit == null or active_unit.owner != "player":
+		return
+	if action_mode == "move" and pos in _legal_moves(active_unit):
+		active_unit.pos = pos
+		active_unit.moved = true
+		action_mode = ""
+		message = "%s bergerak." % active_unit.card.name
+		_render_battle()
+	elif action_mode == "attack":
+		var target = _battle_at(pos)
+		if target in _legal_targets(active_unit):
+			_attack(active_unit, target)
+			active_unit.attacked = true
+			action_mode = ""
+			if not _check_battle_end():
+				_render_battle()
+
+
+func _legal_moves(unit) -> Array:
+	if unit == null or unit.moved or unit.attacked:
+		return []
+	var result := []
+	for y in range(ROWS):
+		for x in range(COLS):
+			var pos := Vector2i(x, y)
+			if _battle_at(pos) == null and _distance(unit.pos, pos) <= unit.card.move:
+				result.append(pos)
+	return result
+
+
+func _legal_targets(unit) -> Array:
+	if unit == null or unit.attacked:
+		return []
+	var targets := battle_units.filter(func(other): return other.alive and other.owner != unit.owner and _distance(unit.pos, other.pos) <= unit.card.range)
+	var taunts := targets.filter(func(other): return other.card.ability == "TAUNT")
+	return taunts if not taunts.is_empty() else targets
+
+
+func _distance(a: Vector2i, b: Vector2i) -> int:
+	return absi(a.x - b.x) + absi(a.y - b.y)
+
+
+func _battle_at(pos: Vector2i):
+	for unit in battle_units:
+		if unit.alive and unit.pos == pos:
+			return unit
+	return null
+
+
+func _attack(attacker, target) -> void:
+	var damage: int = attacker.atk
+	target.hp -= damage
+	message = "%s menyerang %s: %d damage." % [attacker.card.name, target.card.name, damage]
+	match attacker.card.ability:
+		"FREEZE":
+			target.frozen = true
+		"POISON":
+			target.poison += 2
+		"SPLASH":
+			for other in battle_units:
+				if other.alive and other.owner == target.owner and other != target and _distance(other.pos, target.pos) <= 1:
+					other.hp -= roundi(attacker.atk * 0.5)
+					if other.hp <= 0:
+						_kill(other)
+	if target.hp <= 0:
+		_kill(target)
+
+
+func _kill(unit) -> void:
+	unit.alive = false
+	unit.hp = 0
+
+
+func end_player_turn() -> void:
+	if phase != "BATTLE" or active_unit == null or active_unit.owner != "player":
+		return
+	action_mode = ""
+	turn_index += 1
+	_begin_activation()
+
+
+func _enemy_action(unit) -> void:
+	var targets := _legal_targets(unit)
+	if not targets.is_empty():
+		_attack(unit, _nearest(unit, targets))
+		return
+	var enemies := battle_units.filter(func(other): return other.alive and other.owner == "player")
+	if enemies.is_empty():
+		return
+	var target = _nearest(unit, enemies)
+	for step in range(unit.card.move):
+		if _distance(unit.pos, target.pos) <= unit.card.range:
+			break
+		var candidates := [unit.pos + Vector2i(1,0), unit.pos + Vector2i(-1,0), unit.pos + Vector2i(0,1), unit.pos + Vector2i(0,-1)]
+		candidates = candidates.filter(func(pos): return pos.x >= 0 and pos.x < COLS and pos.y >= 0 and pos.y < ROWS and _battle_at(pos) == null)
+		if candidates.is_empty():
+			break
+		candidates.sort_custom(func(a, b): return _distance(a, target.pos) < _distance(b, target.pos))
+		if _distance(candidates[0], target.pos) >= _distance(unit.pos, target.pos):
+			break
+		unit.pos = candidates[0]
+	targets = _legal_targets(unit)
+	if not targets.is_empty():
+		_attack(unit, _nearest(unit, targets))
+
+
+func _nearest(from, units: Array):
+	var best = units[0]
+	for unit in units:
+		if _distance(from.pos, unit.pos) < _distance(from.pos, best.pos):
+			best = unit
+	return best
+
+
+func _check_battle_end() -> bool:
+	var players := battle_units.filter(func(unit): return unit.alive and unit.owner == "player")
+	var enemies := battle_units.filter(func(unit): return unit.alive and unit.owner == "enemy")
+	if enemies.is_empty():
+		_finish_battle(true)
+		return true
+	if players.is_empty():
+		_finish_battle(false)
+		return true
+	return false
+
+
+func _finish_battle(won: bool) -> void:
+	phase = "REWARD"
+	active_unit = null
+	if won:
+		coins = mini(20, coins + 8)
+		message = "MENANG! +8 koin."
+	else:
+		player_hp = maxi(0, player_hp - 10)
+		coins = mini(20, coins + 4)
+		message = "KALAH. -10 HP, +4 koin."
+	_render_reward(won)
+
+
+func _render_reward(won: bool) -> void:
+	_clear_content()
+	var center := VBoxContainer.new()
+	center.set_anchors_preset(Control.PRESET_CENTER)
+	center.position = Vector2(390, 90)
+	center.size = Vector2(470, 430)
+	center.add_theme_constant_override("separation", 14)
+	content.add_child(center)
+	var result := _title("WAVE %d %s" % [wave, "SELESAI" if won else "GAGAL"], COLORS.green if won else COLORS.pink)
+	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result.add_theme_font_size_override("font_size", 40)
+	center.add_child(result)
+	var summary := Label.new()
+	summary.text = ("Pasukan musuh dikalahkan.\nReward: +8 koin" if won else "Markas menerima 10 damage.\nBantuan: +4 koin") + "\n\nHP MARKAS: %d\nKOIN: %d" % [player_hp, coins]
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	summary.add_theme_font_size_override("font_size", 20)
+	center.add_child(summary)
+	var next := _button("LANJUT", COLORS.gold)
+	next.pressed.connect(_continue_after_reward.bind(won))
+	center.add_child(next)
+	_sync_header()
+
+
+func _continue_after_reward(won: bool) -> void:
+	if player_hp <= 0:
+		_show_run_end(false)
+		return
+	if won and wave >= MAX_WAVES:
+		_show_run_end(true)
+		return
+	wave += 1
+	open_shop()
+
+
+func _show_run_end(victory: bool) -> void:
+	phase = "WIN" if victory else "GAME OVER"
+	message = "Run selesai."
+	_clear_content()
+	var center := VBoxContainer.new()
+	center.set_anchors_preset(Control.PRESET_CENTER)
+	center.position = Vector2(390, 120)
+	center.size = Vector2(470, 360)
+	content.add_child(center)
+	var title := _title("KAMPUS AMAN!" if victory else "GAME OVER", COLORS.gold if victory else COLORS.pink)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 44)
+	center.add_child(title)
+	var info := Label.new()
+	info.text = "Wave tercapai: %d/10\nHP akhir: %d\nKoin akhir: %d" % [wave, player_hp, coins]
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_font_size_override("font_size", 20)
+	center.add_child(info)
+	var again := _button("MAIN LAGI", COLORS.cyan)
+	again.pressed.connect(start_new_game)
+	center.add_child(again)
+	var menu := _button("KEMBALI KE MENU")
+	menu.pressed.connect(show_menu)
+	center.add_child(menu)
+	_sync_header()
