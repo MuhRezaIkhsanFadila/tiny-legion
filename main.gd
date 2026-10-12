@@ -288,6 +288,11 @@ func create_section_header(title: String, kicker := "") -> VBoxContainer:
 
 
 func _clear_content() -> void:
+	# Headless test kadang memanggil render sebelum _ready(), jadi shell
+	# dibangun tepat waktu di sini.
+	_build_test_shell_if_needed()
+	if content == null:
+		return
 	for child in content.get_children():
 		content.remove_child(child)
 		child.queue_free()
@@ -297,6 +302,8 @@ func _mount_phase(root: Control) -> Control:
 	root.set_meta("hd_layout", true)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if content == null:
+		return root
 	content.add_child(root)
 	var backdrop := get_node_or_null("ArcadeBackdrop") as ArcadeBackdrop
 	if backdrop != null:
@@ -337,6 +344,8 @@ func _build_test_shell_if_needed() -> void:
 
 
 func _sync_header() -> void:
+	if phase_label == null or hp_label == null or coin_label == null or wave_label == null or footer_label == null:
+		return
 	phase_label.text = phase
 	hp_label.text = "HP %d" % player_hp
 	coin_label.text = str(coins)
@@ -481,6 +490,107 @@ func create_campus_building(building_name: String, direction: String) -> Control
 	var building := CampusBuilding.new()
 	building.configure(building_name, direction)
 	return building
+
+
+func create_arena_frame(cell_size := 68.0) -> ArenaFrame:
+	var frame := ArenaFrame.new()
+	frame.configure(COLS, ROWS, cell_size)
+	return frame
+
+
+func build_arena(on_cell_click: Callable, legal_moves: Array, legal_targets: Array, active, show_units: bool) -> Control:
+	# Satu control berisi arena tergambar + tombol sel yang menempel tepat di
+	# atas garis grid. Ini menjaga arena selalu menyatu pada ukuran apa pun.
+	var cell_size := 68.0
+	var frame := create_arena_frame(cell_size)
+	var total := frame.total_size()
+	frame.custom_minimum_size = total
+	var holder := CenterContainer.new()
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var stack := Control.new()
+	stack.custom_minimum_size = total
+	stack.set_meta("hd_layout", true)
+	stack.mouse_filter = Control.MOUSE_FILTER_PASS
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stack.add_child(frame)
+	var court := frame.court_rect()
+	for y in range(ROWS):
+		for x in range(COLS):
+			var pos := Vector2i(x, y)
+			var cell := Button.new()
+			cell.flat = true
+			cell.text = ""
+			cell.focus_mode = Control.FOCUS_NONE
+			cell.size = Vector2(cell_size - 2.0, cell_size - 2.0)
+			cell.position = court.position + Vector2(x * cell_size + 1.0, y * cell_size + 1.0)
+			cell.add_theme_stylebox_override("normal", _box(Color("00000000"), Color("00000000"), 0, 2))
+			cell.add_theme_stylebox_override("hover", _box(Color("55dbe61f"), Color("55dbe680"), 1, 2))
+			cell.add_theme_stylebox_override("pressed", _box(Color("55dbe63d"), COLORS.cyan, 2, 2))
+			var unit = _battle_at(pos) if show_units else null
+			if show_units and unit != null:
+				var token := create_robot_token(unit.card, unit.owner, unit == active, unit.hp, unit.max_hp)
+				token.set_anchors_preset(Control.PRESET_CENTER)
+				token.position = -token.custom_minimum_size * 0.5 + Vector2(0, -6)
+				cell.add_child(token)
+				var hp := Label.new()
+				hp.text = str(maxi(0, unit.hp))
+				hp.add_theme_font_size_override("font_size", 11)
+				hp.add_theme_color_override("font_color", COLORS.cyan if unit.owner == "player" else COLORS.pink)
+				hp.set_anchors_preset(Control.PRESET_CENTER)
+				hp.position = Vector2(-6, 20)
+				cell.add_child(hp)
+				if unit.frozen:
+					var frz := Label.new()
+					frz.text = "❄"
+					frz.add_theme_font_size_override("font_size", 13)
+					frz.set_anchors_preset(Control.PRESET_CENTER)
+					frz.position = Vector2(-20, -24)
+					cell.add_child(frz)
+				if unit.poison > 0:
+					var psn := Label.new()
+					psn.text = "☣"
+					psn.add_theme_font_size_override("font_size", 13)
+					psn.set_anchors_preset(Control.PRESET_CENTER)
+					psn.position = Vector2(8, -24)
+					cell.add_child(psn)
+			if not show_units:
+				var placed_uid := _placement_at(pos)
+				if placed_uid != -1:
+					var item = _roster_item(placed_uid)
+					if item != null:
+						var token := create_robot_token(item.card, "player", false, _scaled(item.card.hp, item.level), _scaled(item.card.hp, item.level))
+						token.set_anchors_preset(Control.PRESET_CENTER)
+						token.position = -token.custom_minimum_size * 0.5 + Vector2(0, -6)
+						cell.add_child(token)
+				if x < 4:
+					cell.add_theme_stylebox_override("normal", _box(Color("55dbe60a"), Color("55dbe61f"), 1, 2))
+			if show_units:
+				if pos in legal_moves:
+					var mark := _cell_marker("⌁", COLORS.cyan)
+					cell.add_child(mark)
+					cell.add_theme_stylebox_override("normal", _box(Color("1a5560aa"), COLORS.cyan, 2, 2))
+				if unit in legal_targets:
+					var mark := _cell_marker("⌖", COLORS.pink)
+					cell.add_child(mark)
+					cell.add_theme_stylebox_override("normal", _box(Color("6b2948aa"), COLORS.pink, 2, 2))
+			if unit != null and unit == active:
+				cell.add_theme_stylebox_override("normal", _box(Color("00000000"), COLORS.gold, 2, 2))
+			cell.pressed.connect(on_cell_click.bind(pos))
+			stack.add_child(cell)
+	holder.add_child(stack)
+	return holder
+
+
+func _cell_marker(glyph: String, color: Color) -> Label:
+	var mark := Label.new()
+	mark.text = glyph
+	mark.add_theme_font_size_override("font_size", 22)
+	mark.add_theme_color_override("font_color", color)
+	mark.set_anchors_preset(Control.PRESET_CENTER)
+	mark.position = Vector2(-9, 6)
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return mark
 
 
 func show_menu() -> void:
@@ -696,38 +806,7 @@ func _render_placement() -> void:
 	board_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(board_box)
 	board_box.add_child(create_section_header(tr_key("placement"), "DEPLOYMENT ZONE // 4 UNIT MAX"))
-	var north := CenterContainer.new()
-	north.add_child(create_campus_building("HUKUM", "north"))
-	board_box.add_child(north)
-	var board_row := HBoxContainer.new()
-	board_box.add_child(board_row)
-	board_row.add_child(create_campus_building("FISIP", "west"))
-	var grid := GridContainer.new()
-	grid.columns = COLS
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 4)
-	board_row.add_child(grid)
-	for y in range(ROWS):
-		for x in range(COLS):
-			var cell := _button("")
-			cell.custom_minimum_size = Vector2(78, 72)
-			cell.disabled = x >= 4
-			var uid := _placement_at(Vector2i(x, y))
-			if uid != -1:
-				var item = _roster_item(uid)
-				cell.text = "\n\n\nL%d" % item.level
-				var max_hp := _scaled(item.card.hp, item.level)
-				var token := create_robot_token(item.card, "player", false, max_hp, max_hp)
-				token.set_anchors_preset(Control.PRESET_CENTER)
-				token.position = -token.custom_minimum_size * 0.5 + Vector2(0, -6)
-				cell.add_child(token)
-			cell.pressed.connect(_placement_cell_clicked.bind(Vector2i(x, y)))
-			grid.add_child(cell)
-	board_row.add_child(create_campus_building("STUDI ISLAM", "east"))
-	var south := CenterContainer.new()
-	south.add_child(create_campus_building("FTI", "south"))
-	board_box.add_child(south)
+	board_box.add_child(build_arena(_placement_cell_clicked, [], [], null, false))
 
 	var side_panel := create_hd_panel(COLORS.cyan, Vector2(285, 0))
 	layout.add_child(side_panel)
@@ -948,47 +1027,9 @@ func _render_battle() -> void:
 	var center := VBoxContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(center)
-	var battle_north := CenterContainer.new()
-	battle_north.add_child(create_campus_building("HUKUM", "north"))
-	center.add_child(battle_north)
-	var middle := HBoxContainer.new()
-	center.add_child(middle)
-	middle.add_child(create_campus_building("FISIP", "west"))
-	var grid := GridContainer.new()
-	grid.columns = COLS
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 4)
-	middle.add_child(grid)
 	var legal_moves := _legal_moves(active_unit) if action_mode == "move" else []
 	var legal_targets := _legal_targets(active_unit) if action_mode == "attack" else []
-	for y in range(ROWS):
-		for x in range(COLS):
-			var pos := Vector2i(x, y)
-			var unit = _battle_at(pos)
-			var cell := _button("")
-			cell.custom_minimum_size = Vector2(76, 70)
-			if unit != null:
-				cell.text = "\n\n\nHP %d" % maxi(0, unit.hp)
-				cell.add_theme_color_override("font_color", COLORS.cyan if unit.owner == "player" else COLORS.pink)
-				var token := create_robot_token(unit.card, unit.owner, unit == active_unit, unit.hp, unit.max_hp)
-				token.set_anchors_preset(Control.PRESET_CENTER)
-				token.position = -token.custom_minimum_size * 0.5 + Vector2(0, -7)
-				cell.add_child(token)
-			if pos in legal_moves:
-				cell.text = (cell.text + "\nMOVE").strip_edges()
-				cell.add_theme_stylebox_override("normal", _box(Color("205b68"), COLORS.cyan, 3, 2))
-			if unit in legal_targets:
-				cell.text += "\nTARGET"
-				cell.add_theme_stylebox_override("normal", _box(Color("6b2948"), COLORS.pink, 3, 2))
-			if unit == active_unit:
-				cell.add_theme_stylebox_override("normal", _box(COLORS.panel_alt, COLORS.gold, 3, 2))
-			cell.pressed.connect(_battle_cell_clicked.bind(pos))
-			grid.add_child(cell)
-	middle.add_child(create_campus_building("STUDI ISLAM", "east"))
-	var battle_south := CenterContainer.new()
-	battle_south.add_child(create_campus_building("FTI", "south"))
-	center.add_child(battle_south)
+	center.add_child(build_arena(_battle_cell_clicked, legal_moves, legal_targets, active_unit, true))
 	var command_panel := create_hd_panel(COLORS.gold)
 	root.add_child(command_panel)
 	var controls := HBoxContainer.new()
@@ -1029,6 +1070,18 @@ func _render_battle() -> void:
 func _battle_cell_clicked(pos: Vector2i) -> void:
 	if active_unit == null or active_unit.owner != "player":
 		return
+	# Klik langsung: kalau mode belum dipilih, tentukan sendiri. Musuh legal
+	# diserang lebih dulu supaya hero benar-benar bisa dimainkan tanpa tombol.
+	if action_mode == "":
+		var clicked = _battle_at(pos)
+		if clicked != null and clicked in _legal_targets(active_unit):
+			action_mode = "attack"
+		elif pos in _legal_moves(active_unit):
+			action_mode = "move"
+		else:
+			message = "Tidak ada aksi legal di kotak itu. Klik musuh atau kotak cyan."
+			_render_battle()
+			return
 	if action_mode == "move" and pos in _legal_moves(active_unit):
 		active_unit.pos = pos
 		active_unit.moved = true
