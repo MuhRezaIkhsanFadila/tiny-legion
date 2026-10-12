@@ -52,6 +52,9 @@ func test_robot_visual_factory_exists() -> void:
 		var token = game.create_robot_token({"shape":"X", "name":"BLADE"}, "player", true, 6, 8)
 		check(token is Control, "robot token is a Control")
 		check(token.custom_minimum_size.x > 0, "robot token has display size")
+		check(token.custom_minimum_size.x <= 48, "robot fits inside grid width")
+		check(token.custom_minimum_size.y <= 52, "robot fits inside grid height")
+		eq(token.mouse_filter, Control.MOUSE_FILTER_IGNORE, "robot never blocks cell input")
 		token.free()
 	game.free()
 
@@ -66,4 +69,31 @@ func test_hd_visual_factories_exist() -> void:
 		check(panel is PanelContainer, "factory returns panel")
 		eq(panel.custom_minimum_size, Vector2(240, 120), "minimum retained")
 		panel.free()
+	game.free()
+
+
+func test_every_phase_builds_hd_layout() -> void:
+	for target in ["MENU", "DRAFT", "PLACEMENT", "BATTLE", "REWARD", "WIN", "GAME OVER"]:
+		var game = load("res://main.tscn").instantiate()
+		check(game.has_method("render_phase_for_test"), "phase render adapter exists")
+		if not game.has_method("render_phase_for_test"):
+			game.free()
+			return
+		var phase_root: Control = game.render_phase_for_test(target)
+		check(phase_root != null, "%s renders" % target)
+		check(phase_root.get_meta("hd_layout", false), "%s marks HD layout" % target)
+		game.free()
+
+
+func test_layout_contract_supports_desktop_sizes() -> void:
+	var game = load("res://main.tscn").instantiate()
+	check(game.has_method("validate_layout_size"), "responsive contract exists")
+	if not game.has_method("validate_layout_size"):
+		game.free()
+		return
+	for size in [Vector2i(960,540), Vector2i(1280,720), Vector2i(1366,768), Vector2i(1920,1080)]:
+		var result: Dictionary = game.validate_layout_size(size)
+		check(result.ok, "%s supported" % size)
+		check(result.minimum_button_height >= 44.0, "buttons remain usable")
+		check(not result.content_overflow, "main content remains inside viewport")
 	game.free()

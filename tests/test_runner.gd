@@ -2,6 +2,7 @@ extends SceneTree
 
 const SUITES := [
 	"res://tests/test_smoke.gd",
+	"res://tests/test_run_state.gd",
 ]
 
 var assertions_failed := 0

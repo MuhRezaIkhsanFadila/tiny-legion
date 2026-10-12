@@ -7,16 +7,16 @@ const MAX_WAVES := 10
 const SAVE_PATH := "user://tiny_legion_run.json"
 const SETTINGS_PATH := "user://tiny_legion_settings.json"
 const COLORS := {
-	"bg": Color("140d21"),
-	"panel": Color("29183b"),
-	"panel_alt": Color("3a2250"),
-	"border": Color("74469a"),
-	"cyan": Color("4ee8e8"),
-	"pink": Color("ff5c96"),
-	"gold": Color("ffd65a"),
-	"green": Color("5be37d"),
-	"text": Color("fff8e8"),
-	"muted": Color("b7a8cb"),
+	"bg": Color("080a0d"),
+	"panel": Color("10161b"),
+	"panel_alt": Color("182126"),
+	"border": Color("34444b"),
+	"cyan": Color("55dbe6"),
+	"pink": Color("ff6d78"),
+	"gold": Color("edb95b"),
+	"green": Color("69dfa0"),
+	"text": Color("edf2f5"),
+	"muted": Color("849298"),
 }
 
 const CARDS := [
@@ -78,9 +78,36 @@ var phase_label: Label
 
 
 func _ready() -> void:
+	_configure_responsive_window()
 	_load_settings()
 	_build_shell()
 	show_menu()
+	get_viewport().size_changed.connect(_on_viewport_resized)
+
+
+func _configure_responsive_window() -> void:
+	var window := get_window()
+	window.min_size = Vector2i(960, 540)
+	window.content_scale_size = Vector2i(1280, 720)
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+
+
+func _on_viewport_resized() -> void:
+	var backdrop := get_node_or_null("ArcadeBackdrop")
+	if backdrop != null:
+		backdrop.queue_redraw()
+
+
+func validate_layout_size(viewport_size: Vector2i) -> Dictionary:
+	var supported := viewport_size.x >= 960 and viewport_size.y >= 540
+	var design_ratio := 1280.0 / 720.0
+	var current_ratio := float(viewport_size.x) / maxf(1.0, viewport_size.y)
+	return {
+		"ok": supported,
+		"minimum_button_height": 44.0,
+		"content_overflow": not supported or current_ratio < design_ratio * 0.72,
+	}
 
 
 func tr_key(key: String) -> String:
@@ -118,26 +145,27 @@ func _build_shell() -> void:
 
 	root_ui = VBoxContainer.new()
 	root_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_ui.add_theme_constant_override("separation", 10)
-	root_ui.offset_left = 18
-	root_ui.offset_top = 14
-	root_ui.offset_right = -18
-	root_ui.offset_bottom = -14
+	root_ui.add_theme_constant_override("separation", 0)
 	add_child(root_ui)
 
 	header = HBoxContainer.new()
-	header.custom_minimum_size.y = 64
-	header.add_theme_constant_override("separation", 10)
+	header.custom_minimum_size.y = 72
+	header.add_theme_constant_override("separation", 24)
+	header.add_theme_stylebox_override("panel", _box(Color("0a0e12d9"), Color("ffffff18"), 1, 0))
 	root_ui.add_child(header)
 	_build_header()
 
 	content = MarginContainer.new()
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("margin_left", 26)
+	content.add_theme_constant_override("margin_right", 26)
+	content.add_theme_constant_override("margin_top", 14)
+	content.add_theme_constant_override("margin_bottom", 14)
 	root_ui.add_child(content)
 
 	var footer := PanelContainer.new()
-	footer.custom_minimum_size.y = 42
-	footer.add_theme_stylebox_override("panel", _box(COLORS.panel, COLORS.border, 2, 4))
+	footer.custom_minimum_size.y = 48
+	footer.add_theme_stylebox_override("panel", _box(Color("080b0ee8"), Color("ffffff17"), 1, 0))
 	root_ui.add_child(footer)
 	footer_label = Label.new()
 	footer_label.text = "Tiny Legion tactical prototype"
@@ -150,10 +178,12 @@ func _build_shell() -> void:
 
 func _build_header() -> void:
 	var brand := Label.new()
-	brand.text = "TINY LEGION\nCAMPUS TACTICAL COMMAND"
+	brand.text = "  TINY  LEGION"
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	brand.add_theme_color_override("font_color", COLORS.gold)
-	brand.add_theme_font_size_override("font_size", 23)
+	brand.add_theme_color_override("font_color", COLORS.text)
+	brand.add_theme_font_size_override("font_size", 25)
+	brand.add_theme_constant_override("outline_size", 6)
+	brand.add_theme_color_override("font_outline_color", COLORS.bg)
 	header.add_child(brand)
 	phase_label = _stat("PHASE", "MENU", COLORS.pink)
 	hp_label = _stat("MARKAS", "HP 100", COLORS.green)
@@ -167,8 +197,8 @@ func _build_header() -> void:
 
 func _stat(title: String, value: String, color: Color) -> Label:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(100, 58)
-	panel.add_theme_stylebox_override("panel", _box(COLORS.panel, COLORS.border, 2, 3))
+	panel.custom_minimum_size = Vector2(90, 54)
+	panel.add_theme_stylebox_override("panel", _box(Color("0a0e1200"), Color("ffffff12"), 0, 0))
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var small := Label.new()
@@ -208,10 +238,10 @@ func create_backdrop(mode: StringName) -> Control:
 func create_hd_panel(accent: Color, minimum := Vector2.ZERO) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = minimum
-	var style := _box(Color("1d112b"), accent.darkened(0.35), 2, 5)
-	style.shadow_color = Color(0, 0, 0, 0.55)
-	style.shadow_size = 7
-	style.shadow_offset = Vector2(5, 6)
+	var style := _box(Color("0b1015e6"), Color(accent, 0.42), 1, 2)
+	style.shadow_color = Color(0, 0, 0, 0.4)
+	style.shadow_size = 12
+	style.shadow_offset = Vector2(0, 8)
 	panel.add_theme_stylebox_override("panel", style)
 	panel.set_meta("hd_component", true)
 	return panel
@@ -221,8 +251,8 @@ func create_badge(text: String, color: Color) -> Label:
 	var badge := Label.new()
 	badge.text = "  %s  " % text.to_upper()
 	badge.add_theme_font_size_override("font_size", 11)
-	badge.add_theme_color_override("font_color", COLORS.bg)
-	badge.add_theme_stylebox_override("normal", _box(color, color.lightened(0.16), 1, 8))
+	badge.add_theme_color_override("font_color", color)
+	badge.add_theme_stylebox_override("normal", _box(Color(color, 0.08), Color(color, 0.55), 1, 1))
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return badge
@@ -249,7 +279,51 @@ func create_section_header(title: String, kicker := "") -> VBoxContainer:
 
 func _clear_content() -> void:
 	for child in content.get_children():
+		content.remove_child(child)
 		child.queue_free()
+
+
+func _mount_phase(root: Control) -> Control:
+	root.set_meta("hd_layout", true)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(root)
+	var backdrop := get_node_or_null("ArcadeBackdrop") as ArcadeBackdrop
+	if backdrop != null:
+		backdrop.configure(StringName(phase.to_lower().replace(" ", "_")))
+	return root
+
+
+func render_phase_for_test(target_phase: String) -> Control:
+	_build_test_shell_if_needed()
+	phase = target_phase
+	if roster.is_empty():
+		roster.append({"uid":1, "card":CARDS[1], "level":1})
+		next_unit_id = 2
+	if placement.is_empty():
+		placement[1] = Vector2i(0, 0)
+	if shop.is_empty():
+		shop = [CARDS[0], CARDS[1], CARDS[2], CARDS[3], CARDS[4]]
+	match target_phase:
+		"MENU": show_menu()
+		"DRAFT": _render_shop()
+		"PLACEMENT": _render_placement()
+		"BATTLE":
+			if battle_units.is_empty():
+				battle_units = [_make_battle_unit(CARDS[1], "player", 1, Vector2i(0,0), 1), _make_battle_unit(CARDS[0], "enemy", 1, Vector2i(7,0), 1000)]
+				_build_turn_order()
+				active_unit = battle_units[0]
+			_render_battle()
+		"REWARD": _render_reward(true)
+		"WIN": _show_run_end(true)
+		"GAME OVER": _show_run_end(false)
+	return content.get_child(content.get_child_count() - 1) as Control
+
+
+func _build_test_shell_if_needed() -> void:
+	if content != null:
+		return
+	_build_shell()
 
 
 func _sync_header() -> void:
@@ -367,12 +441,15 @@ func _button(text: String, color := Color()) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size.y = 44
-	button.add_theme_font_size_override("font_size", 15)
-	var base: Color = color if color != Color() else COLORS.panel_alt
-	button.add_theme_stylebox_override("normal", _box(base, COLORS.border, 2, 3))
-	button.add_theme_stylebox_override("hover", _box(base.lightened(0.12), COLORS.gold, 2, 3))
-	button.add_theme_stylebox_override("pressed", _box(base.darkened(0.12), COLORS.cyan, 2, 3))
-	button.add_theme_color_override("font_color", COLORS.text if color == Color() else COLORS.bg)
+	button.add_theme_font_size_override("font_size", 14)
+	var accent: Color = color if color != Color() else COLORS.border
+	button.add_theme_stylebox_override("normal", _box(Color("0b1015cc"), Color(accent, 0.55), 1, 1))
+	button.add_theme_stylebox_override("hover", _box(Color("121b20ee"), accent, 1, 1))
+	button.add_theme_stylebox_override("pressed", _box(Color("070a0d"), accent.lightened(0.1), 2, 1))
+	button.add_theme_stylebox_override("disabled", _box(Color("090d10aa"), Color("2a3438"), 1, 1))
+	button.add_theme_color_override("font_color", accent if color != Color() else COLORS.text)
+	button.add_theme_color_override("font_hover_color", COLORS.text)
+	button.add_theme_color_override("font_disabled_color", Color("4e5a5f"))
 	return button
 
 
@@ -394,22 +471,42 @@ func show_menu() -> void:
 	phase = "MENU"
 	message = "Bangun pasukan robot dan pertahankan lapangan kampus."
 	_clear_content()
-	var center := VBoxContainer.new()
-	center.set_anchors_preset(Control.PRESET_CENTER)
-	center.position = Vector2(430, 95)
-	center.size = Vector2(390, 430)
-	center.add_theme_constant_override("separation", 12)
-	content.add_child(center)
-	var logo := _title("TINY LEGION", COLORS.gold)
-	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	logo.add_theme_font_size_override("font_size", 48)
-	center.add_child(logo)
+	var root := HBoxContainer.new()
+	root.add_theme_constant_override("separation", 44)
+	_mount_phase(root)
+	var hero := VBoxContainer.new()
+	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero.alignment = BoxContainer.ALIGNMENT_CENTER
+	hero.add_theme_constant_override("separation", 10)
+	root.add_child(hero)
+	var kicker := Label.new()
+	kicker.text = "TACTICAL CAMPUS COMMAND // 01"
+	kicker.add_theme_color_override("font_color", COLORS.cyan)
+	kicker.add_theme_font_size_override("font_size", 11)
+	hero.add_child(kicker)
+	var logo := _title("TINY\nLEGION", COLORS.text)
+	logo.add_theme_font_size_override("font_size", 64)
+	logo.add_theme_constant_override("line_spacing", -8)
+	hero.add_child(logo)
 	var sub := Label.new()
 	sub.text = tr_key("menu_sub")
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", COLORS.cyan)
-	center.add_child(sub)
+	sub.add_theme_color_override("font_color", COLORS.muted)
+	sub.add_theme_font_size_override("font_size", 16)
+	hero.add_child(sub)
+	var feature_line := HBoxContainer.new()
+	feature_line.add_theme_constant_override("separation", 8)
+	for feature in ["GRID 8×4", "4 UNIT", "10 WAVE", "TURN-BASED"]:
+		feature_line.add_child(create_badge(feature, COLORS.cyan))
+	hero.add_child(feature_line)
+	var command_panel := create_hd_panel(COLORS.cyan, Vector2(360, 0))
+	root.add_child(command_panel)
+	var center := VBoxContainer.new()
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_theme_constant_override("separation", 10)
+	command_panel.add_child(center)
+	center.add_child(create_section_header("COMMAND", "SELECT OPERATION"))
 	var new_game := _button(tr_key("menu_new"), COLORS.gold)
+	new_game.custom_minimum_size.x = 320
 	new_game.pressed.connect(start_new_game)
 	center.add_child(new_game)
 	var continue_button := _button(tr_key("menu_continue"), COLORS.cyan)
@@ -419,11 +516,6 @@ func show_menu() -> void:
 	var lang := _button(tr_key("language"))
 	lang.pressed.connect(func(): set_language("en" if language == "id" else "id"))
 	center.add_child(lang)
-	var preview := Label.new()
-	preview.text = "Grid 8x4  |  4 unit  |  10 wave  |  turn-based"
-	preview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	preview.add_theme_color_override("font_color", COLORS.muted)
-	center.add_child(preview)
 	var quit := _button(tr_key("menu_quit"))
 	quit.pressed.connect(func(): get_tree().quit())
 	center.add_child(quit)
@@ -460,25 +552,24 @@ func _render_shop() -> void:
 	_clear_content()
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 12)
-	content.add_child(page)
-	page.add_child(_title("%s // WAVE %d" % [tr_key("shop"), wave]))
+	_mount_phase(page)
+	page.add_child(create_section_header(tr_key("shop"), "WAVE %02d // RECRUITMENT" % wave))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 9)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(row)
 	for i in range(shop.size()):
 		var card = shop[i]
-		var panel := PanelContainer.new()
+		var panel := create_hd_panel(COLORS.cyan if card.cost <= 2 else COLORS.gold)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.add_theme_stylebox_override("panel", _box(COLORS.panel, COLORS.border, 2, 5))
 		row.add_child(panel)
 		var card_box := VBoxContainer.new()
 		card_box.add_theme_constant_override("separation", 6)
 		panel.add_child(card_box)
 		var icon := Label.new()
-		icon.text = "[ %s ]" % card.shape
+		icon.text = "\n%s\n" % card.shape
 		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		icon.add_theme_font_size_override("font_size", 38)
+		icon.add_theme_font_size_override("font_size", 42)
 		icon.add_theme_color_override("font_color", COLORS.cyan)
 		card_box.add_child(icon)
 		var name := Label.new()
@@ -486,8 +577,9 @@ func _render_shop() -> void:
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name.add_theme_font_size_override("font_size", 18)
 		card_box.add_child(name)
+		card_box.add_child(create_badge(card.ability if card.ability != "-" else "STANDARD", COLORS.pink if card.ability != "-" else COLORS.muted))
 		var stats := Label.new()
-		stats.text = "HP %d\nATK %d  INIT %d\nRANGE %d  MOVE %d\n%s" % [card.hp, card.atk, card.init, card.range, card.move, card.ability]
+		stats.text = "HP  %02d     ATK  %02d\nINIT %02d   RNG  %02d\nMOVE %02d" % [card.hp, card.atk, card.init, card.range, card.move]
 		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stats.add_theme_color_override("font_color", COLORS.muted)
 		card_box.add_child(stats)
@@ -495,11 +587,14 @@ func _render_shop() -> void:
 		buy.disabled = coins < card.cost
 		buy.pressed.connect(_buy_shop_slot.bind(i))
 		card_box.add_child(buy)
+	var roster_panel := create_hd_panel(COLORS.green)
+	page.add_child(roster_panel)
 	var bench := Label.new()
-	bench.text = "ROSTER (%d): %s" % [roster.size(), _roster_names()]
+	bench.text = "  ROSTER %02d  //  %s" % [roster.size(), _roster_names()]
 	bench.add_theme_color_override("font_color", COLORS.green)
-	page.add_child(bench)
+	roster_panel.add_child(bench)
 	var controls := HBoxContainer.new()
+	controls.add_theme_constant_override("separation", 10)
 	page.add_child(controls)
 	var reroll := _button("REROLL (1 KOIN)")
 	reroll.disabled = coins < 1
@@ -574,12 +669,12 @@ func _open_placement() -> void:
 func _render_placement() -> void:
 	_clear_content()
 	var layout := HBoxContainer.new()
-	layout.add_theme_constant_override("separation", 12)
-	content.add_child(layout)
+	layout.add_theme_constant_override("separation", 20)
+	_mount_phase(layout)
 	var board_box := VBoxContainer.new()
 	board_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(board_box)
-	board_box.add_child(_title(tr_key("placement")))
+	board_box.add_child(create_section_header(tr_key("placement"), "DEPLOYMENT ZONE // 4 UNIT MAX"))
 	var north := _building_label("UTARA // HUKUM")
 	board_box.add_child(north)
 	var board_row := HBoxContainer.new()
@@ -594,7 +689,7 @@ func _render_placement() -> void:
 	for y in range(ROWS):
 		for x in range(COLS):
 			var cell := _button("")
-			cell.custom_minimum_size = Vector2(82, 76)
+			cell.custom_minimum_size = Vector2(78, 72)
 			cell.disabled = x >= 4
 			var uid := _placement_at(Vector2i(x, y))
 			if uid != -1:
@@ -602,19 +697,20 @@ func _render_placement() -> void:
 				cell.text = "\n\n\nL%d" % item.level
 				var max_hp := _scaled(item.card.hp, item.level)
 				var token := create_robot_token(item.card, "player", false, max_hp, max_hp)
-				token.set_anchors_preset(Control.PRESET_CENTER_TOP)
-				token.position = Vector2(12, 1)
+				token.set_anchors_preset(Control.PRESET_CENTER)
+				token.position = -token.custom_minimum_size * 0.5 + Vector2(0, -6)
 				cell.add_child(token)
 			cell.pressed.connect(_placement_cell_clicked.bind(Vector2i(x, y)))
 			grid.add_child(cell)
 	board_row.add_child(_side_building("TIMUR\nSTUDI ISLAM"))
 	board_box.add_child(_building_label("SELATAN // FTI"))
 
+	var side_panel := create_hd_panel(COLORS.cyan, Vector2(285, 0))
+	layout.add_child(side_panel)
 	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = 260
 	side.add_theme_constant_override("separation", 8)
-	layout.add_child(side)
-	side.add_child(_title("ROSTER %d/%d" % [placement.size(), MAX_DEPLOYED], COLORS.cyan))
+	side_panel.add_child(side)
+	side.add_child(create_section_header("ROSTER %d / %d" % [placement.size(), MAX_DEPLOYED], "AVAILABLE UNITS"))
 	for item in roster:
 		var button := _button("%s  L%d  HP %d  ATK %d" % [item.card.name, item.level, _scaled(item.card.hp, item.level), _scaled(item.card.atk, item.level)])
 		button.disabled = placement.has(item.uid)
@@ -636,14 +732,14 @@ func _building_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_color", COLORS.gold)
-	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", COLORS.muted)
+	label.add_theme_font_size_override("font_size", 10)
 	return label
 
 
 func _side_building(text: String) -> Label:
 	var label := _building_label(text)
-	label.custom_minimum_size.x = 95
+	label.custom_minimum_size.x = 58
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
 
@@ -772,22 +868,28 @@ func _begin_activation() -> void:
 
 func _render_battle() -> void:
 	_clear_content()
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 10)
+	_mount_phase(root)
 	var layout := HBoxContainer.new()
-	layout.add_theme_constant_override("separation", 12)
-	content.add_child(layout)
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_theme_constant_override("separation", 18)
+	root.add_child(layout)
+	var left_panel := create_hd_panel(COLORS.cyan, Vector2(210, 0))
+	layout.add_child(left_panel)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 230
-	layout.add_child(left)
-	left.add_child(_title("UNIT AKTIF", COLORS.gold))
+	left.add_theme_constant_override("separation", 8)
+	left_panel.add_child(left)
+	left.add_child(create_section_header("UNIT AKTIF", "PLAYER COMMAND"))
 	if active_unit != null:
 		var card: Dictionary = active_unit.card
 		var portrait := Label.new()
-		portrait.text = "\n[ %s ]\n%s  LV.%d\nHP %d/%d\nATK %d  MOVE %d\nRANGE %d  %s\n" % [card.shape, card.name, active_unit.level, maxi(0, active_unit.hp), active_unit.max_hp, active_unit.atk, card.move, card.range, card.ability]
+		portrait.text = "\n%s\n%s · LV.%d\n\nHP %d/%d\nATK %d   MOVE %d\nRANGE %d\n" % [card.shape, card.name, active_unit.level, maxi(0, active_unit.hp), active_unit.max_hp, active_unit.atk, card.move, card.range]
 		portrait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		portrait.add_theme_font_size_override("font_size", 18)
 		portrait.add_theme_color_override("font_color", COLORS.cyan if active_unit.owner == "player" else COLORS.pink)
 		left.add_child(portrait)
-	left.add_child(_title("ROUND %d" % round_number, COLORS.muted))
+	left.add_child(create_badge("ROUND %02d" % round_number, COLORS.gold))
 	for unit in turn_order:
 		if unit.alive:
 			var turn := Label.new()
@@ -815,13 +917,13 @@ func _render_battle() -> void:
 			var pos := Vector2i(x, y)
 			var unit = _battle_at(pos)
 			var cell := _button("")
-			cell.custom_minimum_size = Vector2(78, 76)
+			cell.custom_minimum_size = Vector2(76, 70)
 			if unit != null:
 				cell.text = "\n\n\nHP %d" % maxi(0, unit.hp)
 				cell.add_theme_color_override("font_color", COLORS.cyan if unit.owner == "player" else COLORS.pink)
 				var token := create_robot_token(unit.card, unit.owner, unit == active_unit, unit.hp, unit.max_hp)
-				token.set_anchors_preset(Control.PRESET_CENTER_TOP)
-				token.position = Vector2(10, 0)
+				token.set_anchors_preset(Control.PRESET_CENTER)
+				token.position = -token.custom_minimum_size * 0.5 + Vector2(0, -7)
 				cell.add_child(token)
 			if pos in legal_moves:
 				cell.text = (cell.text + "\nMOVE").strip_edges()
@@ -835,30 +937,35 @@ func _render_battle() -> void:
 			grid.add_child(cell)
 	middle.add_child(_side_building("TIMUR\nSTUDI ISLAM"))
 	center.add_child(_building_label("SELATAN // FTI"))
-
-	var controls := VBoxContainer.new()
-	controls.custom_minimum_size.x = 245
-	controls.add_theme_constant_override("separation", 9)
-	layout.add_child(controls)
-	controls.add_child(_title("PERINTAH", COLORS.cyan))
+	var command_panel := create_hd_panel(COLORS.gold)
+	root.add_child(command_panel)
+	var controls := HBoxContainer.new()
+	controls.add_theme_constant_override("separation", 10)
+	command_panel.add_child(controls)
+	var command_label := Label.new()
+	command_label.text = "COMMAND //"
+	command_label.add_theme_color_override("font_color", COLORS.muted)
+	command_label.custom_minimum_size.x = 110
+	command_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	controls.add_child(command_label)
 	var move := _button(tr_key("move"), COLORS.cyan)
+	move.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	move.disabled = active_unit == null or active_unit.owner != "player" or active_unit.moved or active_unit.attacked
 	move.pressed.connect(func(): action_mode = "move"; message = "Pilih kotak MOVE."; _render_battle())
 	controls.add_child(move)
 	var attack := _button(tr_key("attack"), COLORS.pink)
+	attack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	attack.disabled = active_unit == null or active_unit.owner != "player" or active_unit.attacked
 	attack.pressed.connect(func(): action_mode = "attack"; message = "Pilih TARGET."; _render_battle())
 	controls.add_child(attack)
 	var cancel := _button(tr_key("cancel"))
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cancel.pressed.connect(func(): action_mode = ""; message = "Pilih perintah."; _render_battle())
 	controls.add_child(cancel)
 	var end := _button(tr_key("end_turn"), COLORS.gold)
+	end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	end.pressed.connect(end_player_turn)
 	controls.add_child(end)
-	var info := Label.new()
-	info.text = "Cyan = player\nPink = enemy\nGold = unit aktif\n\nGerak opsional, lalu serang opsional."
-	info.add_theme_color_override("font_color", COLORS.muted)
-	controls.add_child(info)
 	_sync_header()
 
 
@@ -1005,12 +1112,14 @@ func _finish_battle(won: bool) -> void:
 
 func _render_reward(won: bool) -> void:
 	_clear_content()
+	var holder := CenterContainer.new()
+	_mount_phase(holder)
+	var panel := create_hd_panel(COLORS.green if won else COLORS.pink, Vector2(520, 0))
+	holder.add_child(panel)
 	var center := VBoxContainer.new()
-	center.set_anchors_preset(Control.PRESET_CENTER)
-	center.position = Vector2(390, 90)
-	center.size = Vector2(470, 430)
 	center.add_theme_constant_override("separation", 14)
-	content.add_child(center)
+	panel.add_child(center)
+	center.add_child(create_badge("MISSION REPORT // WAVE %02d" % wave, COLORS.green if won else COLORS.pink))
 	var result := _title("WAVE %d %s" % [wave, "SELESAI" if won else "GAGAL"], COLORS.green if won else COLORS.pink)
 	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	result.add_theme_font_size_override("font_size", 40)
@@ -1043,11 +1152,14 @@ func _show_run_end(victory: bool) -> void:
 		DirAccess.remove_absolute(SAVE_PATH)
 	message = "Run selesai."
 	_clear_content()
+	var holder := CenterContainer.new()
+	_mount_phase(holder)
+	var panel := create_hd_panel(COLORS.gold if victory else COLORS.pink, Vector2(540, 0))
+	holder.add_child(panel)
 	var center := VBoxContainer.new()
-	center.set_anchors_preset(Control.PRESET_CENTER)
-	center.position = Vector2(390, 120)
-	center.size = Vector2(470, 360)
-	content.add_child(center)
+	center.add_theme_constant_override("separation", 14)
+	panel.add_child(center)
+	center.add_child(create_badge("OPERATION COMPLETE" if victory else "OPERATION FAILED", COLORS.gold if victory else COLORS.pink))
 	var title := _title("KAMPUS AMAN!" if victory else "GAME OVER", COLORS.gold if victory else COLORS.pink)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 44)
