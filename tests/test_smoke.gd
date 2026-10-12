@@ -97,3 +97,19 @@ func test_layout_contract_supports_desktop_sizes() -> void:
 		check(result.minimum_button_height >= 44.0, "buttons remain usable")
 		check(not result.content_overflow, "main content remains inside viewport")
 	game.free()
+
+
+func test_campus_map_uses_four_visual_buildings() -> void:
+	var game = load("res://main.tscn").instantiate()
+	check(game.has_method("create_campus_building"), "campus building factory exists")
+	if not game.has_method("create_campus_building"):
+		game.free()
+		return
+	var expectations := {"north":"HUKUM", "south":"FTI", "west":"FISIP", "east":"STUDI ISLAM"}
+	for direction in expectations:
+		var building: Control = game.create_campus_building(expectations[direction], direction)
+		check(building.get_meta("campus_building", false), "%s is visual building" % direction)
+		eq(building.get_meta("direction"), direction, "%s direction retained" % direction)
+		check(building.custom_minimum_size.x > 0 and building.custom_minimum_size.y > 0, "%s has visual mass" % direction)
+		building.free()
+	game.free()

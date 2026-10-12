@@ -467,6 +467,12 @@ func create_robot_token(card: Dictionary, owner: String, is_active: bool, hp: in
 	return token
 
 
+func create_campus_building(building_name: String, direction: String) -> Control:
+	var building := CampusBuilding.new()
+	building.configure(building_name, direction)
+	return building
+
+
 func show_menu() -> void:
 	phase = "MENU"
 	message = "Bangun pasukan robot dan pertahankan lapangan kampus."
@@ -675,11 +681,12 @@ func _render_placement() -> void:
 	board_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(board_box)
 	board_box.add_child(create_section_header(tr_key("placement"), "DEPLOYMENT ZONE // 4 UNIT MAX"))
-	var north := _building_label("UTARA // HUKUM")
+	var north := CenterContainer.new()
+	north.add_child(create_campus_building("HUKUM", "north"))
 	board_box.add_child(north)
 	var board_row := HBoxContainer.new()
 	board_box.add_child(board_row)
-	board_row.add_child(_side_building("BARAT\nFISIP"))
+	board_row.add_child(create_campus_building("FISIP", "west"))
 	var grid := GridContainer.new()
 	grid.columns = COLS
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -702,8 +709,10 @@ func _render_placement() -> void:
 				cell.add_child(token)
 			cell.pressed.connect(_placement_cell_clicked.bind(Vector2i(x, y)))
 			grid.add_child(cell)
-	board_row.add_child(_side_building("TIMUR\nSTUDI ISLAM"))
-	board_box.add_child(_building_label("SELATAN // FTI"))
+	board_row.add_child(create_campus_building("STUDI ISLAM", "east"))
+	var south := CenterContainer.new()
+	south.add_child(create_campus_building("FTI", "south"))
+	board_box.add_child(south)
 
 	var side_panel := create_hd_panel(COLORS.cyan, Vector2(285, 0))
 	layout.add_child(side_panel)
@@ -900,10 +909,12 @@ func _render_battle() -> void:
 	var center := VBoxContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(center)
-	center.add_child(_building_label("UTARA // HUKUM"))
+	var battle_north := CenterContainer.new()
+	battle_north.add_child(create_campus_building("HUKUM", "north"))
+	center.add_child(battle_north)
 	var middle := HBoxContainer.new()
 	center.add_child(middle)
-	middle.add_child(_side_building("BARAT\nFISIP"))
+	middle.add_child(create_campus_building("FISIP", "west"))
 	var grid := GridContainer.new()
 	grid.columns = COLS
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -935,8 +946,10 @@ func _render_battle() -> void:
 				cell.add_theme_stylebox_override("normal", _box(COLORS.panel_alt, COLORS.gold, 3, 2))
 			cell.pressed.connect(_battle_cell_clicked.bind(pos))
 			grid.add_child(cell)
-	middle.add_child(_side_building("TIMUR\nSTUDI ISLAM"))
-	center.add_child(_building_label("SELATAN // FTI"))
+	middle.add_child(create_campus_building("STUDI ISLAM", "east"))
+	var battle_south := CenterContainer.new()
+	battle_south.add_child(create_campus_building("FTI", "south"))
+	center.add_child(battle_south)
 	var command_panel := create_hd_panel(COLORS.gold)
 	root.add_child(command_panel)
 	var controls := HBoxContainer.new()
