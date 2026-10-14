@@ -30,6 +30,7 @@ var result_reveal_generation := 0
 var instant_result_reveal := OS.has_feature("headless")
 var resolution_transition_hook: Callable
 var test_seed := 0
+var test_shop_offer_ids: Array[String] = []
 var rng := RandomNumberGenerator.new()
 var screen: Control
 
@@ -48,7 +49,8 @@ func start_new_game() -> void:
 func show_menu() -> void:
 	phase = &"menu"
 	var body := _new_screen("TINY LEGION", "CAMPUS CARD DUEL")
-	_add_button(body, "NEW GAME", start_new_game)
+	var new_game := _add_button(body, "NEW GAME", start_new_game)
+	new_game.name = "NewGameButton"
 	_add_label(body, "Build five robots. Read the matchup. Win the tournament.", MUTED)
 
 
@@ -62,21 +64,32 @@ func show_shop() -> void:
 	body.add_child(offers)
 	for i in shop_offers.size():
 		var offer := shop_offers[i]
+		var panel := PanelContainer.new()
+		panel.name = "OfferCard%d" % i
+		panel.set_meta("card_id", offer.card_id)
+		offers.add_child(panel)
 		var button := Button.new()
+		button.name = "BuyButton%d" % i
 		button.text = "%s\n%d COIN" % [CardData.get_card(offer.card_id).name, offer.cost]
 		button.custom_minimum_size = Vector2(130, 64)
 		button.pressed.connect(buy_offer.bind(i))
-		offers.add_child(button)
+		panel.add_child(button)
 	_add_label(body, "COLLECTION · CLICK TO ADD OR REMOVE", CYAN)
 	var collection := HBoxContainer.new()
 	body.add_child(collection)
 	for item in run_state.collection:
 		var button := Button.new()
+		button.name = "DeckToggle%s" % item.uid
+		button.set_meta("uid", item.uid)
 		button.text = "%s%s" % [CardData.get_card(item.card_id).name, " ✓" if item.uid in run_state.deck else ""]
 		button.pressed.connect(toggle_deck.bind(item.uid))
 		collection.add_child(button)
 	var start := _add_button(body, "START MISSION", start_mission)
+	start.name = "StartMission"
 	start.disabled = not can_start_mission()
+	var reroll := _add_button(body, "REROLL · 1 COIN", reroll_shop)
+	reroll.name = "RerollButton"
+	reroll.disabled = run_state.coins < 1
 
 
 func buy_offer(index: int) -> bool:
@@ -90,7 +103,16 @@ func buy_offer(index: int) -> bool:
 	if item.is_empty():
 		run_state.coins += offer.cost
 		return false
-	shop_offers.remove_at(index)
+	shop_offers[index] = _random_offer()
+	show_shop()
+	return true
+
+
+func reroll_shop() -> bool:
+	if run_state.coins < 1:
+		return false
+	run_state.coins -= 1
+	_refresh_offers()
 	show_shop()
 	return true
 
@@ -136,7 +158,8 @@ func show_briefing() -> void:
 		var view := _card_view(_instance(uid), &"briefing")
 		view.name = "BriefingCard%s" % uid
 		deck_row.add_child(view)
-	_add_button(body, "READY TO DUEL", show_duel)
+	var ready := _add_button(body, "READY TO DUEL", show_duel)
+	ready.name = "ReadyButton"
 
 
 func show_duel() -> void:
@@ -409,9 +432,21 @@ func visible_text() -> String:
 
 func _refresh_offers() -> void:
 	shop_offers.clear()
-	for id in ["drone", "bot", "sniper", "blade", "guard"]:
-		var card := CardData.get_card(id)
-		shop_offers.append({"card_id": id, "cost": mini(int(card.cost), 2)})
+	for i in range(5):
+		if i < test_shop_offer_ids.size():
+			shop_offers.append(_offer_for_card(test_shop_offer_ids[i]))
+		else:
+			shop_offers.append(_random_offer())
+
+
+func _random_offer() -> Dictionary:
+	var card: Dictionary = CardData.CARDS[rng.randi_range(0, CardData.CARDS.size() - 1)]
+	return _offer_for_card(card.id)
+
+
+func _offer_for_card(card_id: String) -> Dictionary:
+	var card: Dictionary = CardData.get_card(card_id)
+	return {"card_id": card.id, "cost": mini(int(card.cost), 2)}
 
 
 func _instance(uid: String) -> Dictionary:

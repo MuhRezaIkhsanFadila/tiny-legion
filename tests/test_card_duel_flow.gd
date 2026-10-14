@@ -25,8 +25,10 @@ func test_card_view_exposes_complete_visual_contract() -> void:
 
 
 func test_deterministic_win_applies_reward_and_opens_next_mission_shop() -> void:
-	var game = _game_with_fixture(["titan", "titan", "titan", "titan", "titan"], 3, 1103)
-	_drive_mission(game, game.run_state.deck)
+	var game = _build_deck_through_shop_ui(1103, "titan")
+	_start_duel_through_ui(game)
+	var order: Array = _uids_by_card_id(game, ["titan", "titan", "drone"])
+	_drive_mission_through_ui(game, order)
 	eq(game.run_state.player_score, 3, "engine fixture wins three rounds")
 	eq(game.run_state.used_uids.size(), 3, "winning cards marked used")
 	eq(game.used_enemy_uids.size(), 3, "defeated enemy cards marked used")
@@ -40,9 +42,11 @@ func test_deterministic_win_applies_reward_and_opens_next_mission_shop() -> void
 
 
 func test_deterministic_loss_deducts_hp_and_retries_same_mission() -> void:
-	var game = _game_with_fixture(["sniper", "drone", "bot", "sniper", "drone"], 1, 2207)
+	var game = _build_deck_through_shop_ui(2207, "drone")
+	_start_duel_through_ui(game)
 	var hp_before: int = game.run_state.hp
-	_drive_mission(game, game.run_state.deck)
+	var order: Array = _uids_by_card_id(game, ["sniper", "drone", "bot", "drone", "drone"])
+	_drive_mission_through_ui(game, order)
 	eq(game.run_state.enemy_score, 3, "engine fixture loses three rounds")
 	eq(game.run_state.used_uids.size(), 4, "all resolved losing-fixture cards marked used")
 	eq(game.used_enemy_uids.size(), 4, "all resolved enemy cards marked used")
@@ -52,6 +56,18 @@ func test_deterministic_loss_deducts_hp_and_retries_same_mission() -> void:
 	var retry = game.screen.find_children("*", "Button", true, false)[0]
 	retry.pressed.emit()
 	eq(game.phase, &"shop", "retry returns to shop")
+	game.free()
+
+
+func test_shop_replenishes_five_rendered_offers_after_purchase_and_reroll() -> void:
+	var game = _start_new_game_through_menu(424242)
+	eq(game.screen.find_children("OfferCard*", "PanelContainer", true, false).size(), 5, "new shop renders five offers")
+	var buy = game.screen.find_children("BuyButton*", "Button", true, false)[0]
+	buy.pressed.emit()
+	eq(game.screen.find_children("OfferCard*", "PanelContainer", true, false).size(), 5, "purchase replenishes fifth offer")
+	var reroll: Button = game.screen.find_child("RerollButton", true, false)
+	reroll.pressed.emit()
+	eq(game.screen.find_children("OfferCard*", "PanelContainer", true, false).size(), 5, "reroll renders five populated offers")
 	game.free()
 
 
@@ -244,26 +260,56 @@ func _game_at_reward() -> Node:
 	return game
 
 
-func _game_with_fixture(card_ids: Array, level: int, seed: int) -> Node:
+func _start_new_game_through_menu(seed: int, purchase_card := "titan") -> Node:
 	var game = load("res://main.tscn").instantiate()
 	game.test_seed = seed
-	game.start_new_game()
-	var uids: Array = []
-	for card_id in card_ids:
-		var item: Dictionary = game.run_state.add_card(card_id, level)
-		uids.append(item.uid)
-	check(game.run_state.set_deck(uids), "valid fixture deck accepted")
-	check(game.start_mission(), "fixture mission starts")
-	game.show_duel()
+	game.test_shop_offer_ids.assign([purchase_card, purchase_card, "sniper", "blade", "guard"])
+	game.show_menu()
+	var new_game: Button = game.screen.find_child("NewGameButton", true, false)
+	new_game.pressed.emit()
 	return game
 
 
-func _drive_mission(game: Node, card_order: Array) -> void:
+func _build_deck_through_shop_ui(seed: int, purchase_card: String) -> Node:
+	var game := _start_new_game_through_menu(seed, purchase_card)
+	var start: Button = game.screen.find_child("StartMission", true, false)
+	check(start.disabled, "start disabled before five selected cards")
+	for purchase in range(2):
+		var offers: Array[Node] = game.screen.find_children("OfferCard*", "PanelContainer", true, false)
+		for offer in offers:
+			if offer.get_meta("card_id") == purchase_card:
+				offer.find_children("BuyButton*", "Button", true, false)[0].pressed.emit()
+				break
+		eq(game.screen.find_children("OfferCard*", "PanelContainer", true, false).size(), 5, "onboarding purchase %d keeps five offers" % (purchase + 1))
+	var toggles: Array[Node] = game.screen.find_children("DeckToggle*", "Button", true, false)
+	check(toggles.size() >= 5, "five collection controls rendered")
+	for i in range(5):
+		toggles = game.screen.find_children("DeckToggle*", "Button", true, false)
+		toggles[i].pressed.emit()
+	start = game.screen.find_child("StartMission", true, false)
+	eq(game.run_state.deck.size(), 5, "five one-click deck controls selected")
+	check(not start.disabled, "start enabled at exactly five")
+	return game
+
+
+func _start_duel_through_ui(game: Node) -> void:
+	var start: Button = game.screen.find_child("StartMission", true, false)
+	start.pressed.emit()
+	eq(game.phase, &"briefing", "start button opens briefing")
+	var ready: Button = game.screen.find_child("ReadyButton", true, false)
+	ready.pressed.emit()
+	eq(game.phase, &"duel", "ready button opens duel")
+
+
+func _drive_mission_through_ui(game: Node, card_order: Array) -> void:
 	var index := 0
 	while game.run_state.lifecycle == &"active":
-		check(game.choose_card(card_order[index]), "round %d chooses unused fixture card" % (index + 1))
-		var result: Dictionary = game.resolve_duel()
-		check(not result.is_empty(), "round %d resolves through duel engine" % (index + 1))
+		var view = game.card_view_for_uid(card_order[index])
+		view.chosen.emit(card_order[index])
+		var confirm: Button = game.screen.find_child("ConfirmDuel", true, false)
+		check(not confirm.disabled, "round %d selection enables confirm" % (index + 1))
+		confirm.pressed.emit()
+		check(game.phase == &"result", "round %d resolves through rendered confirm" % (index + 1))
 		var skip = game.screen.find_child("ResultAdvance", true, false)
 		if skip:
 			skip.pressed.emit()
@@ -275,3 +321,15 @@ func _drive_mission(game: Node, card_order: Array) -> void:
 		check(progression != null, "round %d exposes production progression" % (index + 1))
 		progression.pressed.emit()
 		index += 1
+
+
+func _uids_by_card_id(game: Node, card_ids: Array) -> Array:
+	var result: Array = []
+	var remaining: Array = game.run_state.deck.duplicate()
+	for card_id in card_ids:
+		for uid in remaining:
+			if game._instance(uid).card_id == card_id:
+				result.append(uid)
+				remaining.erase(uid)
+				break
+	return result

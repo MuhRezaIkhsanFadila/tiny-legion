@@ -28,9 +28,10 @@ Implemented the active card-duel UI and a playable five-card flow from shop thro
 
 ## Production Full-Flow Test Fix
 
-- Replaced injected winner usage in the deterministic win/loss full-flow tests with valid owned-card fixtures and fixed RNG seeds.
-- The win fixture uses five level-3 Titans with seed `1103`; each resolved round calls `choose_card` and `resolve_duel`, traverses result progression, then claims the coin reward through the rendered reward-card button and verifies the mission-two shop.
-- The loss fixture uses level-1 Sniper, Drone, Bot, Sniper, Drone with seed `2207`; it resolves a deterministic four-round 0-3 loss, traverses result continuation and retry buttons, and verifies HP deduction and unchanged mission.
+- Replaced injected winner usage in the deterministic win/loss full-flow tests with rendered production controls and fixed RNG seeds.
+- Before New Game, tests inject only deterministic shop offer IDs. Collection and deck state are then built through rendered Buy and Deck Toggle controls using normal starting coins.
+- The win path uses seed `1103`, two purchased Titans, and the three starters. Every round selects through `CardDuelView.chosen`, confirms through the rendered button, traverses result progression, claims the coin reward through the rendered reward card, and verifies the mission-two shop.
+- The loss path uses seed `2207`, two purchased Drones, and the three starters. It resolves a deterministic four-round 0-3 loss, traverses result continuation and retry buttons, and verifies HP deduction and unchanged mission.
 - Both paths assert player and enemy used UID counts and terminal score. No winner is injected in either full-flow assertion.
 - `complete_current_mission_for_test` remains because separate reward setup, repeated game-over, and five-mission champion tests still consume it; the reviewed full-flow tests no longer do.
 
@@ -43,6 +44,24 @@ Implemented the active card-duel UI and a playable five-card flow from shop thro
 
 - Focused: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd -- --suite=test_card_duel_flow` => 15/15 passed.
 - Full: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd` => 59/59 passed.
+- Boot: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --editor --quit` => exit 0.
+
+## Five-Offer Shop and UI Flow Fix
+
+- Shop now renders exactly five named `OfferCard` panels. A successful purchase replaces its slot immediately from the deterministic run RNG and a paid reroll regenerates all five offers.
+- Added stable `NewGameButton`, `BuyButton`, `DeckToggle`, `StartMission`, `ReadyButton`, and existing `ConfirmDuel` names/meta for integration coverage.
+- Full-flow setup now presses New Game, buys two cards, toggles five collection cards into the deck, verifies Start Mission disabled below five and enabled at exactly five, then presses Start Mission and Ready.
+- Full-flow rounds no longer call `choose_card` or `resolve_duel` directly; they emit the rendered card choice and press Confirm, Skip, and progression controls.
+
+## Five-Offer TDD Evidence
+
+- RED: rendered integration tests failed on missing named controls and zero `OfferCard` panels. The existing purchase path also reduced the offer array to four.
+- GREEN: focused suite reached 16/16 after deterministic replenishment, reroll, and rendered-control flow were implemented.
+
+## Five-Offer Verification
+
+- Focused: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd -- --suite=test_card_duel_flow` => 16/16 passed.
+- Full: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd` => 60/60 passed.
 - Boot: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --editor --quit` => exit 0.
 
 ## Result Progression Fix
