@@ -82,6 +82,12 @@ func test_fortress_caps_opponent_advantage() -> void:
 	eq(result.breakdown, ["Base: 10.00", "Level x1.00", "Type x1.10", "Fortress: opponent advantage capped"], "exact skill label")
 
 
+func test_own_skill_and_opposing_fortress_preserve_both_modifiers() -> void:
+	var result: Dictionary = DuelEngine.calculate(card("blade", 0, 5, 0, 0, &"power", &"cleave"), 1, card("guard", 0, 0, 0, 0, &"speed", &"fortress"), 1, FixedRng.new([1.0]))
+	eq(result.score, 13.2, "fortress cap applies before cleave bonus")
+	eq(result.breakdown, ["Base: 10.00", "Level x1.00", "Type x1.10", "Fortress: opponent advantage capped", "Cleave: power +20%"], "all modifier labels preserved in application order")
+
+
 func test_barrage_adds_three_times_range() -> void:
 	var result: Dictionary = DuelEngine.calculate(card("artillery", 0, 0, 0, 4, &"power", &"barrage"), 1, card("enemy", 0, 0, 0, 0, &"power"), 1, FixedRng.new([1.0]))
 	eq(result.score, 18.0, "range times three added")
@@ -128,3 +134,14 @@ func test_prediction_thresholds() -> void:
 	eq(DuelEngine.prediction({"card": base, "level": 2}, {"card": base, "level": 1}), &"advantageous", "ratio at least 1.12")
 	eq(DuelEngine.prediction({"card": base, "level": 1}, {"card": base, "level": 2}), &"risky", "ratio at most 0.88")
 	eq(DuelEngine.prediction({"card": base, "level": 1}, {"card": base, "level": 1}), &"balanced", "middle ratio")
+
+
+func test_prediction_balances_two_zero_scores() -> void:
+	var zero := card("zero", 0, 0, 0, 0, &"power")
+	eq(DuelEngine.prediction({"card": zero, "level": 1}, {"card": zero, "level": 1}), &"balanced", "zero versus zero has no advantage")
+
+
+func test_prediction_is_advantageous_with_positive_score_against_zero() -> void:
+	var positive := card("positive", 0, 1, 0, 0, &"power")
+	var zero := card("zero", 0, 0, 0, 0, &"power")
+	eq(DuelEngine.prediction({"card": positive, "level": 1}, {"card": zero, "level": 1}), &"advantageous", "positive score beats zero without division")

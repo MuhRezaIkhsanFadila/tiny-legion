@@ -29,43 +29,42 @@ static func calculate(card: Dictionary, level: int, opposing_card: Dictionary, _
 	var skill: StringName = card.skill
 	var opposing_skill: StringName = opposing_card.skill
 	var score := base
-	var skill_label := ""
+	var skill_labels: Array[String] = []
 
 	match skill:
 		&"overclock":
 			score += card.init * INIT_WEIGHT
-			skill_label = "Overclock: initiative x2"
+			skill_labels.append("Overclock: initiative x2")
 		&"bulwark":
 			score += card.hp * HP_WEIGHT * 0.3
-			skill_label = "Bulwark: HP +30%"
+			skill_labels.append("Bulwark: HP +30%")
 		&"marksman":
 			if opposing_card.type == &"power":
 				score += card.atk * ATK_WEIGHT * 0.35
-				skill_label = "Marksman: ATK +35% vs Power"
+				skill_labels.append("Marksman: ATK +35% vs Power")
 		&"barrage":
 			score += card.range * 3.0
-			skill_label = "Barrage: range x3 added"
+			skill_labels.append("Barrage: range x3 added")
 		&"demolition":
 			score -= card.hp * HP_WEIGHT * 0.1
-			skill_label = "Demolition: HP -10%, power +30%"
+			skill_labels.append("Demolition: HP -10%, power +30%")
 
 	if opposing_skill == &"fortress" and matchup == ADVANTAGE:
 		matchup = 1.10
-		skill_label = "Fortress: opponent advantage capped"
+		skill_labels.push_front("Fortress: opponent advantage capped")
 	elif skill == &"unbreakable" and matchup == DISADVANTAGE:
 		matchup = 1.0
-		skill_label = "Unbreakable: disadvantage ignored"
+		skill_labels.append("Unbreakable: disadvantage ignored")
 
 	score *= level_modifier * matchup
 	if skill == &"cleave":
 		score *= 1.2
-		skill_label = "Cleave: power +20%"
+		skill_labels.append("Cleave: power +20%")
 	elif skill == &"demolition":
 		score *= 1.3
 
 	var breakdown := ["Base: %.2f" % base, "Level x%.2f" % level_modifier, "Type x%.2f" % matchup]
-	if skill_label != "":
-		breakdown.append(skill_label)
+	breakdown.append_array(skill_labels)
 	return {"score": score, "breakdown": breakdown}
 
 
@@ -100,6 +99,8 @@ static func prediction(player: Dictionary, enemy: Dictionary) -> StringName:
 
 
 static func _prediction_from_scores(player_score: float, enemy_score: float) -> StringName:
+	if enemy_score <= 0.0:
+		return &"advantageous" if player_score > 0.0 else &"balanced"
 	var ratio := player_score / enemy_score
 	if ratio >= 1.12:
 		return &"advantageous"
