@@ -22,6 +22,17 @@ var consecutive_losses := 0
 var help_buff := false
 var pending_reward := false
 var rng_seed := 0
+var next_uid := 4
+var lifecycle := &"deck"
+
+
+func add_card(card_id: String, level: Variant = 1) -> Dictionary:
+	if card_id not in CARD_IDS or not level is int or level < 1 or level > 3:
+		return {}
+	var item := {"uid": "card-%d" % next_uid, "card_id": card_id, "level": level}
+	next_uid += 1
+	collection.append(item)
+	return item.duplicate()
 
 
 func set_deck(uids: Array) -> bool:
@@ -40,17 +51,18 @@ func set_deck(uids: Array) -> bool:
 
 
 func start_mission() -> bool:
-	if deck.size() != DECK_SIZE:
+	if lifecycle not in [&"deck", &"retry"] or pending_reward or deck.size() != DECK_SIZE:
 		return false
 	used_uids.clear()
 	player_score = 0
 	enemy_score = 0
 	enemy_index = 0
+	lifecycle = &"active"
 	return true
 
 
 func record_duel(uid: String, winner: StringName) -> Variant:
-	if uid not in deck or uid in used_uids:
+	if lifecycle != &"active" or winner not in [&"player", &"enemy", &"draw"] or uid not in deck or uid in used_uids:
 		return false
 	used_uids.append(uid)
 	enemy_index += 1
@@ -63,15 +75,18 @@ func record_duel(uid: String, winner: StringName) -> Variant:
 		consecutive_losses = 0
 		help_buff = false
 		if mission == 5:
+			lifecycle = &"champion"
 			return &"champion"
 		pending_reward = true
+		lifecycle = &"reward"
 		return &"reward"
 	if enemy_score == 3:
 		hp = maxi(0, hp - 15)
 		coins += 3
 		consecutive_losses += 1
 		help_buff = consecutive_losses >= 2
-		return &"game_over" if hp == 0 else &"retry"
+		lifecycle = &"game_over" if hp == 0 else &"retry"
+		return lifecycle
 	return true
 
 
@@ -95,44 +110,53 @@ func apply_reward(choice: StringName, uid := "") -> bool:
 		return false
 	pending_reward = false
 	mission += 1
+	lifecycle = &"deck"
 	return true
 
 
 func to_dictionary() -> Dictionary:
+	var saved_collection := collection.duplicate(true)
+	for item in saved_collection:
+		item.level = str(item.level)
 	return {
-		"hp": hp,
-		"coins": coins,
-		"mission": mission,
-		"rng_seed": rng_seed,
-		"collection": collection.duplicate(true),
+		"hp": str(hp),
+		"coins": str(coins),
+		"mission": str(mission),
+		"rng_seed": str(rng_seed),
+		"collection": saved_collection,
 		"deck": deck.duplicate(),
-		"player_score": player_score,
-		"enemy_score": enemy_score,
+		"player_score": str(player_score),
+		"enemy_score": str(enemy_score),
 		"used_uids": used_uids.duplicate(),
-		"enemy_index": enemy_index,
+		"enemy_index": str(enemy_index),
 		"pending_reward": pending_reward,
-		"consecutive_losses": consecutive_losses,
+		"consecutive_losses": str(consecutive_losses),
 		"help_buff": help_buff,
+		"next_uid": str(next_uid),
+		"lifecycle": String(lifecycle),
 	}
 
 
 func from_dictionary(data: Variant) -> bool:
 	if not data is Dictionary:
 		return false
-	var required := ["hp", "coins", "mission", "rng_seed", "collection", "deck", "player_score", "enemy_score", "used_uids", "enemy_index", "pending_reward", "consecutive_losses", "help_buff"]
+	var required := ["hp", "coins", "mission", "rng_seed", "collection", "deck", "player_score", "enemy_score", "used_uids", "enemy_index", "pending_reward", "consecutive_losses", "help_buff", "next_uid", "lifecycle"]
 	for key in required:
 		if not data.has(key):
 			return false
 	if not data.collection is Array or not data.deck is Array or not data.used_uids is Array:
 		return false
-	if not data.pending_reward is bool or not data.help_buff is bool:
+	if not data.pending_reward is bool or not data.help_buff is bool or not data.lifecycle is String:
 		return false
-	for key in ["hp", "coins", "mission", "rng_seed", "player_score", "enemy_score", "enemy_index", "consecutive_losses"]:
-		if not data[key] is float and not data[key] is int:
+	var numbers := {}
+	for key in ["hp", "coins", "mission", "rng_seed", "player_score", "enemy_score", "enemy_index", "consecutive_losses", "next_uid"]:
+		var parsed = _strict_int(data[key])
+		if parsed == null:
 			return false
-	if data.hp < 0 or data.hp > 100 or data.coins < 0 or data.mission < 1 or data.mission > 5:
+		numbers[key] = parsed
+	if numbers.hp < 0 or numbers.hp > 100 or numbers.coins < 0 or numbers.mission < 1 or numbers.mission > 5:
 		return false
-	if data.player_score < 0 or data.player_score > 3 or data.enemy_score < 0 or data.enemy_score > 3 or data.enemy_index < 0 or data.enemy_index > DECK_SIZE or data.consecutive_losses < 0:
+	if numbers.player_score < 0 or numbers.player_score > 3 or numbers.enemy_score < 0 or numbers.enemy_score > 3 or numbers.enemy_index < 0 or numbers.enemy_index > DECK_SIZE or numbers.consecutive_losses < 0 or numbers.next_uid < 4:
 		return false
 	var owned := {}
 	var next_collection: Array[Dictionary] = []
@@ -143,10 +167,11 @@ func from_dictionary(data: Variant) -> bool:
 			return false
 		if not item.card_id is String or item.card_id not in CARD_IDS:
 			return false
-		if (not item.level is float and not item.level is int) or item.level < 1 or item.level > 3:
+		var item_level = _strict_int(item.level)
+		if item_level == null or item_level < 1 or item_level > 3:
 			return false
 		owned[item.uid] = true
-		next_collection.append({"uid": item.uid, "card_id": item.card_id, "level": int(item.level)})
+		next_collection.append({"uid": item.uid, "card_id": item.card_id, "level": item_level})
 	if data.deck.size() != DECK_SIZE:
 		return false
 	var next_deck: Array[String] = []
@@ -159,18 +184,56 @@ func from_dictionary(data: Variant) -> bool:
 		if not uid is String or uid in next_used or uid not in next_deck:
 			return false
 		next_used.append(uid)
+	if numbers.enemy_index != next_used.size() or numbers.player_score + numbers.enemy_score > numbers.enemy_index:
+		return false
+	if numbers.player_score >= 3 and numbers.enemy_score >= 3:
+		return false
+	var phase: String = data.lifecycle
+	if phase not in ["deck", "active", "reward", "retry", "champion", "game_over"]:
+		return false
+	if data.pending_reward != (phase == "reward"):
+		return false
+	match phase:
+		"deck":
+			if numbers.player_score >= 3 or numbers.enemy_score >= 3:
+				return false
+		"active":
+			if numbers.player_score >= 3 or numbers.enemy_score >= 3 or numbers.enemy_index >= DECK_SIZE:
+				return false
+		"reward":
+			if numbers.player_score != 3 or numbers.enemy_score >= 3 or numbers.mission >= 5:
+				return false
+		"retry":
+			if numbers.enemy_score != 3 or numbers.player_score >= 3 or numbers.hp <= 0:
+				return false
+		"champion":
+			if numbers.mission != 5 or numbers.player_score != 3 or numbers.enemy_score >= 3:
+				return false
+		"game_over":
+			if numbers.hp != 0 or numbers.enemy_score != 3 or numbers.player_score >= 3:
+				return false
 
-	hp = int(data.hp)
-	coins = int(data.coins)
-	mission = int(data.mission)
-	rng_seed = int(data.rng_seed)
+	hp = numbers.hp
+	coins = numbers.coins
+	mission = numbers.mission
+	rng_seed = numbers.rng_seed
 	collection = next_collection
 	deck = next_deck
-	player_score = int(data.player_score)
-	enemy_score = int(data.enemy_score)
+	player_score = numbers.player_score
+	enemy_score = numbers.enemy_score
 	used_uids = next_used
-	enemy_index = int(data.enemy_index)
+	enemy_index = numbers.enemy_index
 	pending_reward = data.pending_reward
-	consecutive_losses = int(data.consecutive_losses)
+	consecutive_losses = numbers.consecutive_losses
 	help_buff = data.help_buff
+	next_uid = numbers.next_uid
+	lifecycle = StringName(data.lifecycle)
 	return true
+
+
+func _strict_int(value: Variant) -> Variant:
+	if value is int:
+		return value
+	if value is String and value.is_valid_int() and str(value.to_int()) == value:
+		return value.to_int()
+	return null

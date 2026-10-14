@@ -15,16 +15,12 @@ func test_defaults_and_starter_collection_are_deterministic() -> void:
 
 
 func test_set_deck_requires_five_unique_owned_uids() -> void:
-	var state = load("res://scripts/card_run_state.gd").new()
-	state.collection.append_array([
-		{"uid": "blade-1", "card_id": "blade", "level": 1},
-		{"uid": "guard-1", "card_id": "guard", "level": 1},
-	])
+	var state = _state_with_five_cards()
 	check(not state.set_deck(["starter-drone"]), "reject fewer than five")
-	check(not state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "blade-1", "guard-1", "extra"]), "reject more than five")
-	check(not state.set_deck(["starter-drone", "starter-drone", "starter-sniper", "blade-1", "guard-1"]), "reject duplicate UIDs")
-	check(not state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "blade-1", "missing"]), "reject unowned UID")
-	check(state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "blade-1", "guard-1"]), "accept exactly five owned UIDs")
+	check(not state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "card-4", "card-5", "extra"]), "reject more than five")
+	check(not state.set_deck(["starter-drone", "starter-drone", "starter-sniper", "card-4", "card-5"]), "reject duplicate UIDs")
+	check(not state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "card-4", "missing"]), "reject unowned UID")
+	check(state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "card-4", "card-5"]), "accept exactly five owned UIDs")
 
 
 func test_card_can_only_be_used_once_per_mission() -> void:
@@ -33,6 +29,61 @@ func test_card_can_only_be_used_once_per_mission() -> void:
 	check(state.record_duel("starter-drone", &"draw"), "unused card accepted")
 	check(not state.record_duel("starter-drone", &"player"), "used card rejected")
 	eq(state.used_uids, ["starter-drone"], "UID recorded once")
+
+
+func test_add_card_validates_catalog_and_level_with_stable_uids() -> void:
+	var state = load("res://scripts/card_run_state.gd").new()
+	eq(state.add_card("blade"), {"uid": "card-4", "card_id": "blade", "level": 1}, "first allocated card")
+	eq(state.add_card("guard", 2), {"uid": "card-5", "card_id": "guard", "level": 2}, "UID increments deterministically")
+	check(state.add_card("missing").is_empty(), "unknown card rejected")
+	check(state.add_card("bot", 0).is_empty(), "level below range rejected")
+	check(state.add_card("bot", 4).is_empty(), "level above range rejected")
+	check(state.add_card("bot", 1.5).is_empty(), "fractional level rejected")
+	eq(state.collection.size(), 5, "invalid additions do not mutate collection")
+
+
+func test_mission_lifecycle_blocks_commands_and_repeat_awards() -> void:
+	var state = _ready_state()
+	check(not state.record_duel("starter-drone", &"player"), "duel rejected before mission starts")
+	check(state.start_mission(), "mission starts once")
+	check(not state.start_mission(), "active mission cannot restart")
+	state.record_duel("starter-drone", &"player")
+	state.record_duel("starter-bot", &"player")
+	eq(state.record_duel("starter-sniper", &"player"), &"reward", "mission resolves")
+	var awarded_coins: int = state.coins
+	check(not state.start_mission(), "pending reward blocks mission start")
+	check(not state.record_duel("card-4", &"player"), "pending reward blocks duel")
+	eq(state.coins, awarded_coins, "resolved mission cannot award coins again")
+	state.apply_reward(&"coins")
+	check(not state.record_duel("card-4", &"player"), "deck phase blocks duel")
+
+
+func test_terminal_lifecycle_blocks_start_and_duels() -> void:
+	var game_over = _ready_state()
+	game_over.hp = 15
+	game_over.start_mission()
+	for uid in ["starter-drone", "starter-bot"]:
+		game_over.record_duel(uid, &"enemy")
+	eq(game_over.record_duel("starter-sniper", &"enemy"), &"game_over", "game over reached")
+	check(not game_over.start_mission(), "game over cannot restart")
+	check(not game_over.record_duel("card-4", &"enemy"), "game over cannot duel")
+
+	var champion = _ready_state()
+	champion.mission = 5
+	champion.start_mission()
+	for uid in ["starter-drone", "starter-bot"]:
+		champion.record_duel(uid, &"player")
+	eq(champion.record_duel("starter-sniper", &"player"), &"champion", "champion reached")
+	check(not champion.start_mission(), "champion cannot restart")
+	check(not champion.record_duel("card-4", &"player"), "champion cannot duel")
+
+
+func test_invalid_outcome_does_not_mutate() -> void:
+	var state = _ready_state()
+	state.start_mission()
+	var before: Dictionary = state.to_dictionary()
+	check(not state.record_duel("starter-drone", &"invalid"), "unknown outcome rejected")
+	eq(state.to_dictionary(), before, "invalid outcome has no side effects")
 
 
 func test_all_five_missions_have_exact_enemy_decks() -> void:
@@ -105,7 +156,7 @@ func test_terminal_outcomes_are_game_over_and_champion() -> void:
 
 func test_upgrade_and_heal_rewards_validate_before_mutation() -> void:
 	var state = _ready_state()
-	state.pending_reward = true
+	_win_mission(state)
 	check(not state.apply_reward(&"upgrade", "missing"), "invalid UID rejected")
 	check(state.pending_reward, "invalid reward leaves choice pending")
 	state.collection[0].level = 3
@@ -114,7 +165,8 @@ func test_upgrade_and_heal_rewards_validate_before_mutation() -> void:
 	check(state.apply_reward(&"upgrade", "starter-bot"), "eligible card upgraded")
 	eq(state.collection[1].level, 2, "upgrade adds one level")
 
-	state.pending_reward = true
+	state = _ready_state()
+	_win_mission(state)
 	state.hp = 92
 	check(state.apply_reward(&"heal"), "heal accepted")
 	eq(state.hp, 100, "heal adds fifteen capped at one hundred")
@@ -126,11 +178,10 @@ func test_dictionary_round_trip_preserves_all_run_fields() -> void:
 	state.coins = 27
 	state.mission = 4
 	state.rng_seed = 8675309
-	state.player_score = 2
-	state.enemy_score = 1
-	state.used_uids.append_array(["starter-drone", "blade-1"])
-	state.enemy_index = 3
-	state.pending_reward = true
+	state.start_mission()
+	state.record_duel("starter-drone", &"player")
+	state.record_duel("card-4", &"enemy")
+	state.record_duel("starter-bot", &"draw")
 	state.consecutive_losses = 2
 	state.help_buff = true
 	var encoded := JSON.stringify(state.to_dictionary())
@@ -155,11 +206,56 @@ func test_invalid_restore_is_rejected_without_partial_mutation() -> void:
 	eq(state.to_dictionary(), before, "catalog failure is atomic")
 
 
-func _ready_state():
+func test_restore_rejects_floats_and_cross_field_inconsistencies_atomically() -> void:
+	var state = _ready_state()
+	state.start_mission()
+	state.record_duel("starter-drone", &"player")
+	var before: Dictionary = state.to_dictionary()
+	var mutations := [
+		{"field": "hp", "value": 99.0},
+		{"field": "enemy_index", "value": 1.5},
+		{"field": "enemy_index", "value": 0},
+		{"field": "player_score", "value": 2},
+		{"field": "enemy_score", "value": -1},
+	]
+	for mutation in mutations:
+		var invalid := before.duplicate(true)
+		invalid[mutation.field] = mutation.value
+		check(not state.from_dictionary(invalid), "reject invalid %s" % mutation.field)
+		eq(state.to_dictionary(), before, "rejection remains atomic")
+
+	var invalid := before.duplicate(true)
+	invalid.player_score = 3
+	invalid.enemy_score = 3
+	invalid.enemy_index = 5
+	invalid.used_uids = invalid.deck.duplicate()
+	check(not state.from_dictionary(invalid), "both sides cannot have three points")
+
+	invalid = before.duplicate(true)
+	invalid.pending_reward = true
+	invalid.lifecycle = "reward"
+	check(not state.from_dictionary(invalid), "pending reward requires resolved player win")
+
+	invalid = before.duplicate(true)
+	invalid.lifecycle = "game_over"
+	check(not state.from_dictionary(invalid), "terminal lifecycle must match HP and score")
+
+
+func _state_with_five_cards():
 	var state = load("res://scripts/card_run_state.gd").new()
-	state.collection.append_array([
-		{"uid": "blade-1", "card_id": "blade", "level": 1},
-		{"uid": "guard-1", "card_id": "guard", "level": 1},
-	])
-	state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "blade-1", "guard-1"])
+	state.add_card("blade")
+	state.add_card("guard")
 	return state
+
+
+func _ready_state():
+	var state = _state_with_five_cards()
+	state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "card-4", "card-5"])
+	return state
+
+
+func _win_mission(state) -> void:
+	state.start_mission()
+	state.record_duel("starter-drone", &"player")
+	state.record_duel("starter-bot", &"player")
+	state.record_duel("starter-sniper", &"player")

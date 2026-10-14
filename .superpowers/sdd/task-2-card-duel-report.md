@@ -28,3 +28,18 @@ Implemented pure five-mission card run state and mission definitions without mod
 
 - The custom runner reports uncaught GDScript errors as passing tests. RED output was inspected directly, and final focused/full output is clean without script errors.
 - Mission names and English theme strings were not specified verbatim in the design; this task defines stable concrete values matching each required location and deck character.
+
+## Important Findings Fix
+
+- Added explicit `deck`, `active`, `reward`, `retry`, `champion`, and `game_over` lifecycle states. Mission and duel commands now reject invalid phases, preventing repeated resolution awards.
+- Whitelisted `player`, `enemy`, and `draw`; unknown outcomes return false before any mutation.
+- Added `add_card(card_id, level)` with catalog and integer-level validation plus deterministic `card-4`, `card-5`, and subsequent UIDs. Tests no longer mutate the collection directly.
+- Made deserialization reject floating-point values rather than truncating them. JSON-safe integer fields use canonical decimal strings because Godot parses JSON numbers as floats.
+- Added atomic cross-field restore checks for lifecycle, terminal state, reward state, score bounds, score/resolved-duel consistency, used-card count, and unique owned deck references.
+- Added focused regressions covering lifecycle gates, repeated awards, terminal commands, invalid outcomes, collection progression, strict integers, and malformed cross-field saves.
+
+## Fix TDD Evidence
+
+- RED: focused output contained `Nonexistent function 'add_card'` and dependent script errors.
+- Intermediate GREEN: 14/15 passed; round-trip exposed Godot JSON numbers becoming floats.
+- Final focused verification: 15/15 passed with no `ERROR` or `SCRIPT ERROR` output.
