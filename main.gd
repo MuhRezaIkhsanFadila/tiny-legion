@@ -4,6 +4,8 @@ const ROWS := 4
 const COLS := 8
 const MAX_DEPLOYED := 4
 const MAX_WAVES := 10
+const MAX_ROUNDS := 50
+const MAX_ROSTER := 8
 const SAVE_PATH := "user://tiny_legion_run.json"
 const SETTINGS_PATH := "user://tiny_legion_settings.json"
 const COLORS := {
@@ -76,6 +78,7 @@ var action_mode := ""
 var message := ""
 var next_unit_id := 1
 var language := "id"
+var last_battle_outcome := ""
 
 var root_ui: Control
 var header: HBoxContainer
@@ -93,6 +96,17 @@ func _ready() -> void:
 	_build_shell()
 	show_menu()
 	get_viewport().size_changed.connect(_on_viewport_resized)
+	set_process_unhandled_input(true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if phase != "BATTLE" or active_unit == null or active_unit.owner != "player":
+		return
+	if event.is_action_pressed("ui_cancel"):
+		action_mode = ""
+		message = "Pilihan dibatalkan."
+		_render_battle()
+		get_viewport().set_input_as_handled()
 
 
 func _configure_responsive_window() -> void:
@@ -178,7 +192,7 @@ func _build_shell() -> void:
 	footer.add_theme_stylebox_override("panel", _box(Color("080b0ee8"), Color("ffffff17"), 1, 0))
 	root_ui.add_child(footer)
 	footer_label = Label.new()
-	footer_label.text = "Tiny Legion tactical prototype"
+	footer_label.text = "TINY LEGION // CAMPUS TACTICAL COMMAND"
 	footer_label.add_theme_color_override("font_color", COLORS.muted)
 	footer_label.add_theme_font_size_override("font_size", 14)
 	footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -208,7 +222,7 @@ func _build_header() -> void:
 func _stat(title: String, value: String, color: Color) -> Label:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(90, 54)
-	panel.add_theme_stylebox_override("panel", _box(Color("0a0e1200"), Color("ffffff12"), 0, 0))
+	panel.add_theme_stylebox_override("panel", _box(Color("0a0e12a8"), Color("ffffff16"), 1, 1))
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var small := Label.new()
@@ -359,9 +373,8 @@ func _render_current_phase() -> void:
 		"DRAFT": _render_shop()
 		"PLACEMENT": _render_placement()
 		"BATTLE":
-			phase = "PLACEMENT"
-			_render_placement()
-		"REWARD": _render_reward(false)
+			_render_battle()
+		"REWARD": _render_reward(last_battle_outcome == "player")
 		"WIN": _show_run_end(true)
 		"GAME OVER": _show_run_end(false)
 
@@ -376,7 +389,7 @@ func serialize_run() -> Dictionary:
 		placement_data[str(uid)] = [pos.x, pos.y]
 	return {"version":1, "phase":"PLACEMENT" if phase == "BATTLE" else phase,
 		"player_hp":player_hp, "coins":coins, "wave":wave, "next_unit_id":next_unit_id,
-		"roster":roster_data, "placement":placement_data}
+		"roster":roster_data, "placement":placement_data, "last_battle_outcome":last_battle_outcome}
 
 
 func restore_run_data(data: Dictionary) -> bool:
@@ -409,6 +422,7 @@ func restore_run_data(data: Dictionary) -> bool:
 	next_unit_id = int(data.get("next_unit_id", 1))
 	roster = restored_roster
 	placement = restored_placement
+	last_battle_outcome = str(data.get("last_battle_outcome", ""))
 	phase = str(data.get("phase", "DRAFT"))
 	if phase not in ["DRAFT", "PLACEMENT", "REWARD"]:
 		phase = "DRAFT"
@@ -501,7 +515,9 @@ func create_arena_frame(cell_size := 68.0) -> ArenaFrame:
 func build_arena(on_cell_click: Callable, legal_moves: Array, legal_targets: Array, active, show_units: bool) -> Control:
 	# Satu control berisi arena tergambar + tombol sel yang menempel tepat di
 	# atas garis grid. Ini menjaga arena selalu menyatu pada ukuran apa pun.
-	var cell_size := 68.0
+	var viewport_width := get_viewport().get_visible_rect().size.x if get_viewport() != null else 1280.0
+	var viewport_height := get_viewport().get_visible_rect().size.y if get_viewport() != null else 720.0
+	var cell_size := clampf(minf((viewport_width - 520.0) / 8.0, (viewport_height - 360.0) / 4.0), 52.0, 72.0)
 	var frame := create_arena_frame(cell_size)
 	var total := frame.total_size()
 	frame.custom_minimum_size = total
@@ -522,6 +538,7 @@ func build_arena(on_cell_click: Callable, legal_moves: Array, legal_targets: Arr
 			cell.flat = true
 			cell.text = ""
 			cell.focus_mode = Control.FOCUS_NONE
+			cell.disabled = not show_units and x >= 4
 			cell.size = Vector2(cell_size - 2.0, cell_size - 2.0)
 			cell.position = court.position + Vector2(x * cell_size + 1.0, y * cell_size + 1.0)
 			cell.add_theme_stylebox_override("normal", _box(Color("00000000"), Color("00000000"), 0, 2))
@@ -533,14 +550,7 @@ func build_arena(on_cell_click: Callable, legal_moves: Array, legal_targets: Arr
 				token.set_anchors_preset(Control.PRESET_CENTER)
 				token.position = -token.custom_minimum_size * 0.5 + Vector2(0, -6)
 				cell.add_child(token)
-				var hp := Label.new()
-				hp.text = str(maxi(0, unit.hp))
-				hp.add_theme_font_size_override("font_size", 11)
-				hp.add_theme_color_override("font_color", COLORS.cyan if unit.owner == "player" else COLORS.pink)
-				hp.set_anchors_preset(Control.PRESET_CENTER)
-				hp.position = Vector2(-6, 20)
-				cell.add_child(hp)
-				if unit.frozen:
+				if unit.frozen_turns > 0:
 					var frz := Label.new()
 					frz.text = "❄"
 					frz.add_theme_font_size_override("font_size", 13)
@@ -708,7 +718,9 @@ func _render_shop() -> void:
 		name.add_theme_font_size_override("font_size", 18)
 		card_box.add_child(name)
 		card_box.add_child(create_badge(card.ability if card.ability != "-" else "STANDARD", COLORS.pink if card.ability != "-" else COLORS.muted))
-		card_box.add_child(create_badge(skill_name(card), COLORS.cyan))
+		var skill_badge := create_badge(skill_name(card), COLORS.cyan)
+		skill_badge.tooltip_text = skill_desc(card)
+		card_box.add_child(skill_badge)
 		var stats := Label.new()
 		stats.text = "HP %02d  ATK %02d\nINIT %02d  RNG %02d  MOV %02d" % [card.hp, card.atk, card.init, card.range, card.move]
 		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -743,6 +755,10 @@ func _buy_shop_slot(index: int) -> void:
 	if index < 0 or index >= shop.size():
 		return
 	var card = shop[index]
+	if roster.size() >= MAX_ROSTER:
+		message = "Roster penuh. Maksimal %d unit." % MAX_ROSTER
+		_sync_header()
+		return
 	if coins < card.cost:
 		message = "Koin tidak cukup."
 		_sync_header()
@@ -854,6 +870,11 @@ func _select_roster(uid: int) -> void:
 
 
 func _placement_cell_clicked(pos: Vector2i) -> void:
+	if pos.x < 0 or pos.x >= 4 or pos.y < 0 or pos.y >= ROWS:
+		message = "Unit hanya boleh ditempatkan di empat kolom kiri."
+		if content != null:
+			_render_placement()
+		return
 	var existing := _placement_at(pos)
 	if existing != -1:
 		placement.erase(existing)
@@ -862,6 +883,8 @@ func _placement_cell_clicked(pos: Vector2i) -> void:
 		placement[selected_roster_id] = pos
 		selected_roster_id = -1
 		message = "Unit ditempatkan."
+	elif selected_roster_id != -1 and placement.size() >= MAX_DEPLOYED:
+		message = "Maksimal 4 unit dapat diturunkan."
 	_render_placement()
 
 
@@ -919,7 +942,7 @@ func start_battle() -> void:
 
 
 func _make_battle_unit(card: Dictionary, owner: String, level: int, pos: Vector2i, uid: int) -> Dictionary:
-	return {"uid":uid, "card":card, "owner":owner, "level":level, "hp":_scaled(card.hp, level), "max_hp":_scaled(card.hp, level), "atk":_scaled(card.atk, level), "pos":pos, "alive":true, "moved":false, "attacked":false, "poison":0, "frozen":false, "skill_cd":0}
+	return {"uid":uid, "card":card, "owner":owner, "level":level, "hp":_scaled(card.hp, level), "max_hp":_scaled(card.hp, level), "atk":_scaled(card.atk, level), "pos":pos, "alive":true, "moved":false, "attacked":false, "poison":0, "frozen_turns":0, "skill_cd":0, "can_move_after_attack":false}
 
 
 func skill_name(card: Dictionary) -> String:
@@ -952,6 +975,9 @@ func _build_turn_order() -> void:
 func _begin_activation() -> void:
 	if _check_battle_end():
 		return
+	if round_number > MAX_ROUNDS:
+		_finish_battle_result("draw")
+		return
 	if turn_index >= turn_order.size():
 		round_number += 1
 		_build_turn_order()
@@ -963,6 +989,7 @@ func _begin_activation() -> void:
 		return
 	active_unit.moved = false
 	active_unit.attacked = false
+	active_unit.can_move_after_attack = false
 	_tick_cooldowns(active_unit)
 	if active_unit.poison > 0:
 		active_unit.hp -= active_unit.poison
@@ -973,8 +1000,8 @@ func _begin_activation() -> void:
 			turn_index += 1
 			_begin_activation()
 			return
-	if active_unit.frozen:
-		active_unit.frozen = false
+	if active_unit.frozen_turns > 0:
+		active_unit.frozen_turns -= 1
 		message = "%s kehilangan giliran karena freeze." % active_unit.card.name
 		turn_index += 1
 		_begin_activation()
@@ -1043,7 +1070,7 @@ func _render_battle() -> void:
 	controls.add_child(command_label)
 	var move := _button(tr_key("move"), COLORS.cyan)
 	move.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	move.disabled = active_unit == null or active_unit.owner != "player" or active_unit.moved or active_unit.attacked
+	move.disabled = active_unit == null or active_unit.owner != "player" or active_unit.moved or (active_unit.attacked and not active_unit.can_move_after_attack)
 	move.pressed.connect(func(): action_mode = "move"; message = "Pilih kotak MOVE."; _render_battle())
 	controls.add_child(move)
 	var attack := _button(tr_key("attack"), COLORS.pink)
@@ -1054,6 +1081,7 @@ func _render_battle() -> void:
 	var skill_btn := _button("SKILL", Color("9b59e8"))
 	skill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	skill_btn.disabled = not can_use_skill(active_unit)
+	skill_btn.tooltip_text = skill_desc(active_unit.card) if active_unit != null else ""
 	skill_btn.pressed.connect(player_use_skill)
 	controls.add_child(skill_btn)
 	var cancel := _button(tr_key("cancel"))
@@ -1099,7 +1127,7 @@ func _battle_cell_clicked(pos: Vector2i) -> void:
 
 
 func _legal_moves(unit) -> Array:
-	if unit == null or unit.moved or unit.attacked:
+	if unit == null or unit.moved or (unit.attacked and not unit.can_move_after_attack):
 		return []
 	var result := []
 	for y in range(ROWS):
@@ -1137,8 +1165,9 @@ func player_use_skill() -> void:
 		"overclock":
 			if target != null:
 				_attack(active_unit, target)
-				target.frozen = true
-				active_unit.moved = false
+			target.frozen_turns += 1
+			active_unit.moved = false
+			active_unit.can_move_after_attack = true
 			message = "OVERCLOCK! %s membekukan %s." % [active_unit.card.name, target.card.name if target != null else "-"]
 		"bulwark":
 			var heal := roundi(active_unit.max_hp * 0.4)
@@ -1217,7 +1246,7 @@ func _attack(attacker, target) -> void:
 	message = "%s menyerang %s: %d damage." % [attacker.card.name, target.card.name, damage]
 	match attacker.card.ability:
 		"FREEZE":
-			target.frozen = true
+			target.frozen_turns += 1
 		"POISON":
 			target.poison += 2
 		"SPLASH":
@@ -1289,15 +1318,21 @@ func _check_battle_end() -> bool:
 
 
 func _finish_battle(won: bool) -> void:
+	_finish_battle_result("player" if won else "enemy")
+
+
+func _finish_battle_result(outcome: String) -> void:
 	phase = "REWARD"
 	active_unit = null
+	last_battle_outcome = outcome
+	var won := outcome == "player"
 	if won:
 		coins = mini(20, coins + 8)
 		message = "MENANG! +8 koin."
 	else:
 		player_hp = maxi(0, player_hp - 10)
 		coins = mini(20, coins + 4)
-		message = "KALAH. -10 HP, +4 koin."
+		message = ("SERI" if outcome == "draw" else "KALAH") + ". -10 HP, +4 koin."
 	save_run()
 	_render_reward(won)
 
@@ -1311,13 +1346,16 @@ func _render_reward(won: bool) -> void:
 	var center := VBoxContainer.new()
 	center.add_theme_constant_override("separation", 14)
 	panel.add_child(center)
-	center.add_child(create_badge("MISSION REPORT // WAVE %02d" % wave, COLORS.green if won else COLORS.pink))
-	var result := _title("WAVE %d %s" % [wave, "SELESAI" if won else "GAGAL"], COLORS.green if won else COLORS.pink)
+	var is_draw := last_battle_outcome == "draw"
+	var outcome_color: Color = COLORS.green if won else COLORS.gold if is_draw else COLORS.pink
+	center.add_child(create_badge("MISSION REPORT // WAVE %02d" % wave, outcome_color))
+	var outcome_text := "SELESAI" if won else "SERI" if is_draw else "GAGAL"
+	var result := _title("WAVE %d %s" % [wave, outcome_text], outcome_color)
 	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	result.add_theme_font_size_override("font_size", 40)
 	center.add_child(result)
 	var summary := Label.new()
-	summary.text = ("Pasukan musuh dikalahkan.\nReward: +8 koin" if won else "Markas menerima 10 damage.\nBantuan: +4 koin") + "\n\nHP MARKAS: %d\nKOIN: %d" % [player_hp, coins]
+	summary.text = ("Pasukan musuh dikalahkan.\nReward: +8 koin" if won else "Battle berakhir seri.\n-10 HP, +4 koin" if is_draw else "Markas menerima 10 damage.\nBantuan: +4 koin") + "\n\nHP MARKAS: %d\nKOIN: %d\n%s" % [player_hp, coins, "Wave berikutnya: %d" % (wave + 1) if won and wave < MAX_WAVES else "Ulangi wave %d" % wave if not won and wave == MAX_WAVES else ""]
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary.add_theme_font_size_override("font_size", 20)
 	center.add_child(summary)
@@ -1334,7 +1372,8 @@ func _continue_after_reward(won: bool) -> void:
 	if won and wave >= MAX_WAVES:
 		_show_run_end(true)
 		return
-	wave += 1
+	if wave < MAX_WAVES:
+		wave += 1
 	open_shop()
 
 

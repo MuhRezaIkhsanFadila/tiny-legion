@@ -95,3 +95,37 @@ func test_full_battle_terminates() -> void:
 	check(game.phase != "BATTLE", "battle resolved within guard limit")
 	check(guard < 400, "battle did not loop forever")
 	game.free()
+
+
+func test_placement_rejects_enemy_side() -> void:
+	var game = _game()
+	game.roster = [{"uid":1, "card":game.CARDS[0], "level":1}]
+	game.selected_roster_id = 1
+	game._placement_cell_clicked(Vector2i(4, 0))
+	check(not game.placement.has(1), "enemy-side placement rejected")
+	eq(game.message, "Unit hanya boleh ditempatkan di empat kolom kiri.", "clear feedback")
+	game.free()
+
+
+func test_wave_ten_loss_retries_wave_ten() -> void:
+	var game = _game()
+	game.wave = 10
+	game.player_hp = 20
+	game._continue_after_reward(false)
+	eq(game.wave, 10, "final wave loss retries wave 10")
+	game.free()
+
+
+func test_round_limit_finishes_as_draw() -> void:
+	var game = _game()
+	game.phase = "BATTLE"
+	game.round_number = 51
+	game.battle_units = [
+		game._make_battle_unit(game.CARDS[4], "player", 1, Vector2i(0, 0), 1),
+		game._make_battle_unit(game.CARDS[6], "enemy", 1, Vector2i(7, 3), 1000),
+	]
+	game._build_turn_order()
+	game._begin_activation()
+	check(game.phase == "REWARD", "round limit ends battle")
+	eq(game.last_battle_outcome, "draw", "round limit records draw")
+	game.free()
