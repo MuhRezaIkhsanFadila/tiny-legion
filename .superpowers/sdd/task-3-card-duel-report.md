@@ -30,3 +30,25 @@ Implemented the active card-duel UI and a playable five-card flow from shop thro
 
 - Task 4 still owns atomic save/continue, complete localization, desktop resize contracts, and deletion of retired grid helpers.
 - Result breakdown is fully shown immediately. The required skip-safe information is present, but staged timing is intentionally minimal to keep headless behavior deterministic.
+
+## Important Findings Fix
+
+- Reward presentation now uses three visually distinct bordered cards. Upgrade opens an eligible-card chooser and applies only to the selected UID.
+- Card selection immediately rerenders the cyan selected border. `CardDuelView.configure()` guards signal connections against duplication.
+- Predictions are hidden by default and shown only for the hovered or selected card through the new `hovered(uid, active)` signal.
+- Production results reveal base, level, type, skill, variation, and final score in timed stages. Skip reveals all stages immediately; headless tests use deterministic instant mode unless testing the staged path explicitly.
+- Briefing now displays all five player cards, explicit opponent style, and reward copy matching upgrade, coin, and heal choices.
+- Enemy UIDs are tracked as used and rendered with the same used-state contract when shown again.
+- Added independent flow coverage for reward selection, visual selection, single confirm activation, score UI, staged reveal/skip, briefing content, loss/game over, and mission-five champion.
+
+## Fix TDD Evidence
+
+- RED: focused suite reported missing reward, selection, staged-result, briefing, terminal-flow, and view-query contracts; briefing failed its five-card assertion.
+- Intermediate GREEN: rerendering during card/button signals exposed a freed-emitter error; screen disposal changed to deferred destruction.
+- GREEN: focused suite reached 11/11 with clean output.
+
+## Fix Verification
+
+- Focused: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd -- --suite=test_card_duel_flow` => 11/11 passed.
+- Full: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd` => 55/55 passed.
+- Boot: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --editor --quit` => exit 0.

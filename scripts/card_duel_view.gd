@@ -2,10 +2,12 @@ class_name CardDuelView
 extends PanelContainer
 
 signal chosen(uid: String)
+signal hovered(uid: String, active: bool)
 
 const COLORS := {"panel": Color("182832"), "border": Color("36505b"), "text": Color("edf4f5"), "muted": Color("93a5aa"), "cyan": Color("4fd1c5"), "amber": Color("f2be5c"), "coral": Color("e77c78"), "green": Color("70d69b")}
 
 var uid := ""
+var prediction_value: StringName = &""
 
 
 func configure(instance: Dictionary, card: Dictionary, mode: StringName, prediction: StringName = &"") -> void:
@@ -13,6 +15,8 @@ func configure(instance: Dictionary, card: Dictionary, mode: StringName, predict
 	set_meta("uid", uid)
 	set_meta("skill", card.get("skill", ""))
 	set_meta("prediction", prediction)
+	set_meta("selected", bool(instance.get("selected", false)))
+	prediction_value = prediction
 	for child in get_children():
 		child.queue_free()
 	custom_minimum_size = Vector2(166, 250)
@@ -47,8 +51,9 @@ func configure(instance: Dictionary, card: Dictionary, mode: StringName, predict
 	skill.tooltip_text = _skill_tooltip(str(card.get("skill", "")))
 	skill.add_theme_color_override("font_color", COLORS.amber)
 	column.add_child(skill)
-	if prediction != &"":
+	if prediction != &"" and bool(instance.get("show_prediction", false)):
 		var prediction_label := Label.new()
+		prediction_label.name = "Prediction"
 		prediction_label.text = {&"advantageous": "↑ UNGGUL", &"balanced": "— SEIMBANG", &"risky": "! BERISIKO"}.get(prediction, "")
 		prediction_label.add_theme_color_override("font_color", {&"advantageous": COLORS.green, &"balanced": COLORS.amber, &"risky": COLORS.coral}.get(prediction, COLORS.text))
 		column.add_child(prediction_label)
@@ -59,12 +64,25 @@ func configure(instance: Dictionary, card: Dictionary, mode: StringName, predict
 		used.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		used.add_theme_color_override("font_color", COLORS.coral)
 		column.add_child(used)
-	gui_input.connect(_on_gui_input)
+	if not gui_input.is_connected(_on_gui_input):
+		gui_input.connect(_on_gui_input)
+	if not mouse_entered.is_connected(_on_mouse_entered):
+		mouse_entered.connect(_on_mouse_entered)
+	if not mouse_exited.is_connected(_on_mouse_exited):
+		mouse_exited.connect(_on_mouse_exited)
 
 
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		chosen.emit(uid)
+
+
+func _on_mouse_entered() -> void:
+	hovered.emit(uid, true)
+
+
+func _on_mouse_exited() -> void:
+	hovered.emit(uid, false)
 
 
 func _skill_tooltip(skill: String) -> String:

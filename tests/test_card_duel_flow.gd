@@ -74,3 +74,129 @@ func test_duplicate_resolution_is_rejected() -> void:
 	check(not game.resolve_duel().is_empty(), "first resolution succeeds")
 	check(game.resolve_duel().is_empty(), "duplicate resolution is ignored")
 	game.free()
+
+
+func test_reward_cards_require_specific_upgrade_selection() -> void:
+	var game = _game_at_reward()
+	var choices: Array[Node] = game.screen.find_children("Reward*", "PanelContainer", true, false)
+	eq(choices.size(), 3, "reward uses three visual cards")
+	game.open_upgrade_selection()
+	eq(game.phase, &"reward_upgrade", "upgrade opens card selection")
+	var eligible: Array = game.eligible_upgrade_uids()
+	check(eligible.size() > 1, "multiple eligible cards are offered")
+	var chosen_uid: String = eligible[1]
+	var before: int = game.card_level(chosen_uid)
+	check(game.choose_upgrade_reward(chosen_uid), "chosen card receives upgrade")
+	eq(game.card_level(chosen_uid), before + 1, "specific selected card upgraded")
+	game.free()
+
+
+func test_selection_updates_visual_state_and_prediction_on_demand() -> void:
+	var game = _game_at_duel()
+	var uid: String = game.run_state.deck[0]
+	var view = game.card_view_for_uid(uid)
+	check(view.find_child("Prediction", true, false) == null, "prediction hidden before hover or selection")
+	view.hovered.emit(uid, true)
+	check(game.card_view_for_uid(uid).find_child("Prediction", true, false) != null, "hover reveals prediction")
+	game.card_view_for_uid(uid).chosen.emit(uid)
+	var selected = game.card_view_for_uid(uid)
+	check(selected.get_meta("selected", false), "selection rerenders selected state")
+	eq(selected.get_theme_stylebox("panel").border_width_left, 3, "selected border is visible")
+	game.free()
+
+
+func test_confirm_button_resolves_only_once() -> void:
+	var game = _game_at_duel()
+	var uid: String = game.run_state.deck[0]
+	game.card_view_for_uid(uid).chosen.emit(uid)
+	var confirm: Button = game.screen.find_child("ConfirmDuel", true, false)
+	confirm.pressed.emit()
+	confirm.pressed.emit()
+	eq(game.run_state.used_uids.size(), 1, "confirm records one duel")
+	eq(game.used_enemy_uids.size(), 1, "confirm marks one enemy used")
+	game.free()
+
+
+func test_result_reveals_stages_and_skip_shows_score_ui() -> void:
+	var game = _game_at_duel()
+	game.instant_result_reveal = false
+	game.choose_card(game.run_state.deck[0])
+	game.resolve_duel()
+	eq(game.result_reveal_index, 1, "result starts with first stage")
+	var control: Button = game.screen.find_child("ResultAdvance", true, false)
+	eq(control.text, "SKIP", "result starts with Skip control")
+	control.pressed.emit()
+	check(game.result_reveal_complete, "skip reveals every stage")
+	check(game.screen.find_child("RoundScore", true, false) != null, "round score UI is visible")
+	check(game.result_lines_text().contains("Base") and game.result_lines_text().contains("Level") and game.result_lines_text().contains("Type") and game.result_lines_text().contains("Variation") and game.result_lines_text().contains("FINAL"), "all calculation stages shown")
+	game.free()
+
+
+func test_briefing_shows_deck_style_and_reward_options() -> void:
+	var game = _game_at_briefing()
+	eq(game.screen.find_children("BriefingCard*", "PanelContainer", true, false).size(), 5, "briefing displays five-card deck")
+	var copy: String = game.visible_text()
+	check(copy.contains("OPPONENT STYLE") and copy.contains("Orientation Circuit"), "opponent style is explicit")
+	check(copy.contains("UPGRADE") and copy.contains("+4 COINS") and copy.contains("+15 HP"), "briefing reward copy matches choices")
+	game.free()
+
+
+func test_loss_deducts_hp_and_eventually_reaches_game_over() -> void:
+	var game = _game_at_duel()
+	var initial_hp: int = game.run_state.hp
+	for loss in range(7):
+		game.complete_current_mission_for_test(&"enemy")
+		if game.run_state.lifecycle == &"game_over":
+			break
+		game.retry_mission()
+		game.start_mission()
+		game.show_duel()
+	eq(game.run_state.hp, 0, "repeated losses reduce HP to zero")
+	eq(game.run_state.lifecycle, &"game_over", "zero HP reaches game over")
+	check(initial_hp > game.run_state.hp, "loss deducts HP")
+	game.free()
+
+
+func test_mission_five_victory_reaches_champion() -> void:
+	var game = _game_at_duel()
+	for mission in range(1, 6):
+		game.complete_current_mission_for_test(&"player")
+		if mission < 5:
+			game.show_reward()
+			game.apply_reward(&"coins")
+			game.start_mission()
+			game.show_duel()
+	eq(game.run_state.lifecycle, &"champion", "fifth mission victory is champion")
+	game.show_run_end(&"champion")
+	eq(game.phase, &"champion", "champion screen shown")
+	game.free()
+
+
+func _new_game() -> Node:
+	var game = load("res://main.tscn").instantiate()
+	game.test_seed = 424242
+	game.start_new_game()
+	while game.run_state.collection.size() < 5:
+		game.buy_offer(0)
+	for item in game.run_state.collection:
+		game.toggle_deck(item.uid)
+	return game
+
+
+func _game_at_briefing() -> Node:
+	var game := _new_game()
+	game.start_mission()
+	return game
+
+
+func _game_at_duel() -> Node:
+	var game := _game_at_briefing()
+	game.show_duel()
+	return game
+
+
+func _game_at_reward() -> Node:
+	var game := _game_at_duel()
+	game.complete_current_mission_for_test(&"player")
+	game.show_reward()
+	return game

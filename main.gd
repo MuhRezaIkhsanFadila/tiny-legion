@@ -22,6 +22,11 @@ var used_enemy_uids: Array[String] = []
 var selected_uid := ""
 var last_result: Dictionary = {}
 var resolving := false
+var hovered_uid := ""
+var pending_transition: Variant = true
+var result_reveal_index := 0
+var result_reveal_complete := false
+var instant_result_reveal := OS.has_feature("headless")
 var test_seed := 0
 var rng := RandomNumberGenerator.new()
 var screen: Control
@@ -120,19 +125,30 @@ func show_briefing() -> void:
 	phase = &"briefing"
 	var mission: Dictionary = MissionDataScript.get_mission(run_state.mission)
 	var body := _new_screen("MISSION %d · %s" % [run_state.mission, mission.location], mission.name)
-	_add_label(body, mission.theme, MUTED)
-	_add_label(body, "REWARD · 6 COINS + ONE FIELD REWARD", AMBER)
+	_add_label(body, "OPPONENT STYLE · %s · %s" % [mission.name, mission.theme], MUTED)
+	_add_label(body, "REWARD · 6 COINS, THEN CHOOSE UPGRADE / +4 COINS / +15 HP", AMBER)
+	_add_label(body, "YOUR FIVE-CARD DECK", CYAN)
+	var deck_row := HBoxContainer.new()
+	body.add_child(deck_row)
+	for uid in run_state.deck:
+		var view := _card_view(_instance(uid), &"briefing")
+		view.name = "BriefingCard%s" % uid
+		deck_row.add_child(view)
 	_add_button(body, "READY TO DUEL", show_duel)
 
 
 func show_duel() -> void:
 	if run_state.lifecycle != &"active":
 		return
+	var entering_duel := phase != &"duel"
 	phase = &"duel"
-	selected_uid = ""
+	if entering_duel:
+		selected_uid = ""
+		hovered_uid = ""
 	var enemy_data: Dictionary = MissionDataScript.get_mission(run_state.mission).enemy_deck[run_state.enemy_index]
 	current_enemy = enemy_data.duplicate()
 	current_enemy.uid = "enemy-%d" % run_state.enemy_index
+	current_enemy.used = current_enemy.uid in used_enemy_uids
 	var body := _new_screen("ROUND %d/5" % (run_state.enemy_index + 1), "YOU %d  ·  %d RIVAL" % [run_state.player_score, run_state.enemy_score])
 	_add_label(body, "RIVAL REVEALS", CORAL)
 	body.add_child(_card_view(current_enemy, &"enemy"))
@@ -142,9 +158,13 @@ func show_duel() -> void:
 	for uid in run_state.deck:
 		var item := _instance(uid)
 		item.used = uid in run_state.used_uids
+		item.selected = uid == selected_uid
+		item.show_prediction = uid == selected_uid or uid == hovered_uid
 		var prediction: StringName = &"" if item.used else CardDuelEngineScript.prediction({"card": CardData.get_card(item.card_id), "level": item.level}, {"card": CardData.get_card(current_enemy.card_id), "level": current_enemy.level})
 		var view := _card_view(item, &"player", prediction)
+		view.name = "DuelCard%s" % uid
 		view.chosen.connect(choose_card)
+		view.hovered.connect(_on_card_hovered)
 		tray.add_child(view)
 	var confirm := _add_button(body, "CONFIRM DUEL", _confirm_duel)
 	confirm.disabled = true
@@ -155,13 +175,36 @@ func choose_card(uid: String) -> bool:
 	if phase != &"duel" or resolving or uid in run_state.used_uids or uid not in run_state.deck:
 		return false
 	selected_uid = uid
-	var confirm := screen.find_child("ConfirmDuel", true, false)
-	if confirm:
-		confirm.disabled = false
+	_render_duel_cards()
 	return true
 
 
+func _on_card_hovered(uid: String, active: bool) -> void:
+	if phase != &"duel":
+		return
+	hovered_uid = uid if active else ""
+	_render_duel_cards()
+
+
+func _render_duel_cards() -> void:
+	var old_selected := selected_uid
+	show_duel()
+	selected_uid = old_selected
+	var selected = card_view_for_uid(selected_uid)
+	if selected:
+		var item := _instance(selected_uid)
+		item.selected = true
+		item.show_prediction = true
+		selected.configure(item, CardData.get_card(item.card_id), &"player", CardDuelEngineScript.prediction({"card": CardData.get_card(item.card_id), "level": item.level}, {"card": CardData.get_card(current_enemy.card_id), "level": current_enemy.level}))
+	var confirm := screen.find_child("ConfirmDuel", true, false)
+	if confirm:
+		confirm.disabled = selected_uid.is_empty()
+
+
 func _confirm_duel() -> void:
+	var confirm := screen.find_child("ConfirmDuel", true, false)
+	if confirm:
+		confirm.disabled = true
 	resolve_duel()
 
 
@@ -180,25 +223,65 @@ func resolve_duel() -> Dictionary:
 
 func show_round_result(transition: Variant = true) -> void:
 	phase = &"result"
+	pending_transition = transition
+	result_reveal_index = 6 if instant_result_reveal else 1
+	result_reveal_complete = instant_result_reveal
+	_render_result()
+	if not instant_result_reveal and is_inside_tree():
+		_reveal_next_stage()
+
+
+func _render_result() -> void:
 	var body := _new_screen("ROUND RESULT", "YOU %.1f  ·  %.1f RIVAL" % [last_result.get("player_score", 0), last_result.get("enemy_score", 0)])
+	var score := body.get_child(1)
+	score.name = "RoundScore"
 	_add_label(body, "YOUR CALCULATION", CYAN)
-	_add_label(body, "\n".join(last_result.get("player_breakdown", [])) + "\nFINAL %.1f" % last_result.get("player_score", 0), TEXT)
+	var lines: Array = last_result.get("player_breakdown", []).duplicate()
+	lines.append("FINAL %.1f" % last_result.get("player_score", 0))
+	var shown := lines.slice(0, result_reveal_index)
+	var breakdown := _add_label(body, "\n".join(shown), TEXT)
+	breakdown.name = "ResultLines"
 	_add_label(body, "RIVAL CALCULATION", CORAL)
-	_add_label(body, "\n".join(last_result.get("enemy_breakdown", [])) + "\nFINAL %.1f" % last_result.get("enemy_score", 0), TEXT)
-	if transition is StringName and transition == &"reward":
+	var enemy_lines: Array = last_result.get("enemy_breakdown", []).duplicate()
+	enemy_lines.append("FINAL %.1f" % last_result.get("enemy_score", 0))
+	_add_label(body, "\n".join(enemy_lines.slice(0, result_reveal_index)), TEXT)
+	if not result_reveal_complete:
+		var skip := _add_button(body, "SKIP", skip_result_reveal)
+		skip.name = "ResultAdvance"
+		return
+	if pending_transition is StringName and pending_transition == &"reward":
 		_add_button(body, "CLAIM REWARD", show_reward)
-	elif transition is StringName and transition in [&"retry", &"champion", &"game_over"]:
-		_add_button(body, "CONTINUE", show_run_end.bind(transition))
+	elif pending_transition is StringName and pending_transition in [&"retry", &"champion", &"game_over"]:
+		_add_button(body, "CONTINUE", show_run_end.bind(pending_transition))
 	else:
 		_add_button(body, "NEXT ROUND", show_duel)
+
+
+func skip_result_reveal() -> void:
+	result_reveal_index = 6
+	result_reveal_complete = true
+	_render_result()
+
+
+func _reveal_next_stage() -> void:
+	if result_reveal_complete or phase != &"result":
+		return
+	await get_tree().create_timer(0.45).timeout
+	if result_reveal_complete or phase != &"result":
+		return
+	result_reveal_index += 1
+	result_reveal_complete = result_reveal_index >= 6
+	_render_result()
+	if not result_reveal_complete:
+		_reveal_next_stage()
 
 
 func show_reward() -> void:
 	phase = &"reward"
 	var body := _new_screen("MISSION COMPLETE", "CHOOSE ONE REWARD")
-	_add_button(body, "UPGRADE A CARD", _upgrade_reward)
-	_add_button(body, "+4 COINS", apply_reward.bind(&"coins", ""))
-	_add_button(body, "+15 HP", apply_reward.bind(&"heal", ""))
+	_add_reward_card(body, "RewardUpgrade", "UPGRADE", "Choose one eligible robot", open_upgrade_selection, CYAN)
+	_add_reward_card(body, "RewardCoins", "+4 COINS", "Fund the next loadout", apply_reward.bind(&"coins", ""), AMBER)
+	_add_reward_card(body, "RewardHeal", "+15 HP", "Repair campus defenses", apply_reward.bind(&"heal", ""), GREEN)
 
 
 func apply_reward(choice: StringName, uid := "") -> bool:
@@ -209,11 +292,46 @@ func apply_reward(choice: StringName, uid := "") -> bool:
 	return true
 
 
-func _upgrade_reward() -> void:
+func open_upgrade_selection() -> void:
+	phase = &"reward_upgrade"
+	var body := _new_screen("CHOOSE A ROBOT", "UPGRADE ONE ELIGIBLE CARD")
+	for uid in eligible_upgrade_uids():
+		var item := _instance(uid)
+		_add_button(body, "%s · LV.%d" % [CardData.get_card(item.card_id).name, item.level], choose_upgrade_reward.bind(uid))
+
+
+func choose_upgrade_reward(uid: String) -> bool:
+	return apply_reward(&"upgrade", uid)
+
+
+func eligible_upgrade_uids() -> Array:
+	var result := []
 	for item in run_state.collection:
 		if item.level < 3:
-			apply_reward(&"upgrade", item.uid)
-			return
+			result.append(item.uid)
+	return result
+
+
+func card_level(uid: String) -> int:
+	return int(_instance(uid).get("level", 0))
+
+
+func _add_reward_card(parent: Control, node_name: String, title: String, detail: String, action: Callable, accent: Color) -> void:
+	var panel := PanelContainer.new()
+	panel.name = node_name
+	panel.custom_minimum_size = Vector2(260, 100)
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.border_color = accent
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	var content := VBoxContainer.new()
+	panel.add_child(content)
+	_add_label(content, title, accent, 20)
+	_add_label(content, detail, MUTED)
+	_add_button(content, "CHOOSE", action)
 
 
 func show_run_end(result: StringName = &"") -> void:
@@ -246,6 +364,37 @@ func add_test_cards_and_fill_deck() -> void:
 	run_state.set_deck(uids)
 
 
+func complete_current_mission_for_test(winner: StringName) -> void:
+	while run_state.lifecycle == &"active":
+		selected_uid = next_unused_uid()
+		var enemy_data: Dictionary = MissionDataScript.get_mission(run_state.mission).enemy_deck[run_state.enemy_index]
+		current_enemy = enemy_data.duplicate()
+		current_enemy.uid = "enemy-%d" % run_state.enemy_index
+		var transition = run_state.record_duel(selected_uid, winner)
+		used_enemy_uids.append(current_enemy.uid)
+		if transition is StringName:
+			show_run_end(transition) if transition != &"reward" else show_reward()
+
+
+func card_view_for_uid(uid: String) -> Control:
+	if not screen:
+		return null
+	return screen.find_child("DuelCard%s" % uid, true, false)
+
+
+func result_lines_text() -> String:
+	var label := screen.find_child("ResultLines", true, false) if screen else null
+	return label.text if label else ""
+
+
+func visible_text() -> String:
+	var parts: Array[String] = []
+	if screen:
+		for node in screen.find_children("*", "Label", true, false):
+			parts.append(node.text)
+	return "\n".join(parts)
+
+
 func _refresh_offers() -> void:
 	shop_offers.clear()
 	for id in ["drone", "bot", "sniper", "blade", "guard"]:
@@ -268,8 +417,7 @@ func _card_view(instance: Dictionary, mode: StringName, prediction: StringName =
 
 func _new_screen(title: String, subtitle: String) -> VBoxContainer:
 	if screen:
-		remove_child(screen)
-		screen.free()
+		screen.queue_free()
 	var backdrop := ColorRect.new()
 	backdrop.color = BG
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
