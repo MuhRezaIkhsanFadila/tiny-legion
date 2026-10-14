@@ -36,7 +36,7 @@ func add_card(card_id: String, level: Variant = 1) -> Dictionary:
 
 
 func set_deck(uids: Array) -> bool:
-	if uids.size() != DECK_SIZE:
+	if lifecycle not in [&"deck", &"retry"] or pending_reward or uids.size() != DECK_SIZE:
 		return false
 	var owned := {}
 	for item in collection:
@@ -71,23 +71,33 @@ func record_duel(uid: String, winner: StringName) -> Variant:
 	elif winner == &"enemy":
 		enemy_score += 1
 	if player_score == 3:
-		coins += 6
-		consecutive_losses = 0
-		help_buff = false
-		if mission == 5:
-			lifecycle = &"champion"
-			return &"champion"
-		pending_reward = true
-		lifecycle = &"reward"
-		return &"reward"
+		return _resolve_win()
 	if enemy_score == 3:
-		hp = maxi(0, hp - 15)
-		coins += 3
-		consecutive_losses += 1
-		help_buff = consecutive_losses >= 2
-		lifecycle = &"game_over" if hp == 0 else &"retry"
-		return lifecycle
+		return _resolve_loss()
+	if enemy_index == DECK_SIZE:
+		return _resolve_win() if player_score > enemy_score else _resolve_loss()
 	return true
+
+
+func _resolve_win() -> StringName:
+	coins += 6
+	consecutive_losses = 0
+	help_buff = false
+	if mission == 5:
+		lifecycle = &"champion"
+		return &"champion"
+	pending_reward = true
+	lifecycle = &"reward"
+	return &"reward"
+
+
+func _resolve_loss() -> StringName:
+	hp = maxi(0, hp - 15)
+	coins += 3
+	consecutive_losses += 1
+	help_buff = consecutive_losses >= 2
+	lifecycle = &"game_over" if hp == 0 else &"retry"
+	return lifecycle
 
 
 func apply_reward(choice: StringName, uid := "") -> bool:
@@ -110,6 +120,10 @@ func apply_reward(choice: StringName, uid := "") -> bool:
 		return false
 	pending_reward = false
 	mission += 1
+	player_score = 0
+	enemy_score = 0
+	enemy_index = 0
+	used_uids.clear()
 	lifecycle = &"deck"
 	return true
 
@@ -159,11 +173,22 @@ func from_dictionary(data: Variant) -> bool:
 	if numbers.player_score < 0 or numbers.player_score > 3 or numbers.enemy_score < 0 or numbers.enemy_score > 3 or numbers.enemy_index < 0 or numbers.enemy_index > DECK_SIZE or numbers.consecutive_losses < 0 or numbers.next_uid < 4:
 		return false
 	var owned := {}
+	var highest_uid := 3
 	var next_collection: Array[Dictionary] = []
 	for item in data.collection:
 		if not item is Dictionary or not item.has("uid") or not item.has("card_id") or not item.has("level"):
 			return false
 		if not item.uid is String or item.uid.is_empty() or owned.has(item.uid):
+			return false
+		if item.uid in ["starter-drone", "starter-bot", "starter-sniper"]:
+			pass
+		elif item.uid.begins_with("card-"):
+			var suffix: String = item.uid.trim_prefix("card-")
+			var parsed_suffix = _strict_int(suffix)
+			if parsed_suffix == null or parsed_suffix < 4 or "card-%d" % parsed_suffix != item.uid:
+				return false
+			highest_uid = maxi(highest_uid, parsed_suffix)
+		else:
 			return false
 		if not item.card_id is String or item.card_id not in CARD_IDS:
 			return false
@@ -172,6 +197,8 @@ func from_dictionary(data: Variant) -> bool:
 			return false
 		owned[item.uid] = true
 		next_collection.append({"uid": item.uid, "card_id": item.card_id, "level": item_level})
+	if numbers.next_uid <= highest_uid:
+		return false
 	if data.deck.size() != DECK_SIZE:
 		return false
 	var next_deck: Array[String] = []
@@ -193,6 +220,8 @@ func from_dictionary(data: Variant) -> bool:
 		return false
 	if data.pending_reward != (phase == "reward"):
 		return false
+	if data.help_buff != (numbers.consecutive_losses >= 2):
+		return false
 	match phase:
 		"deck":
 			if numbers.player_score >= 3 or numbers.enemy_score >= 3:
@@ -201,16 +230,19 @@ func from_dictionary(data: Variant) -> bool:
 			if numbers.player_score >= 3 or numbers.enemy_score >= 3 or numbers.enemy_index >= DECK_SIZE:
 				return false
 		"reward":
-			if numbers.player_score != 3 or numbers.enemy_score >= 3 or numbers.mission >= 5:
+			var player_won: bool = numbers.player_score == 3 or (numbers.enemy_index == DECK_SIZE and numbers.player_score > numbers.enemy_score)
+			if not player_won or numbers.enemy_score >= 3 or numbers.mission >= 5:
 				return false
 		"retry":
-			if numbers.enemy_score != 3 or numbers.player_score >= 3 or numbers.hp <= 0:
+			var player_lost: bool = numbers.enemy_score == 3 or (numbers.enemy_index == DECK_SIZE and numbers.player_score <= numbers.enemy_score)
+			if not player_lost or numbers.player_score >= 3 or numbers.hp <= 0:
 				return false
 		"champion":
 			if numbers.mission != 5 or numbers.player_score != 3 or numbers.enemy_score >= 3:
 				return false
 		"game_over":
-			if numbers.hp != 0 or numbers.enemy_score != 3 or numbers.player_score >= 3:
+			var player_lost: bool = numbers.enemy_score == 3 or (numbers.enemy_index == DECK_SIZE and numbers.player_score <= numbers.enemy_score)
+			if numbers.hp != 0 or not player_lost or numbers.player_score >= 3:
 				return false
 
 	hp = numbers.hp

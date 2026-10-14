@@ -43,3 +43,16 @@ Implemented pure five-mission card run state and mission definitions without mod
 - RED: focused output contained `Nonexistent function 'add_card'` and dependent script errors.
 - Intermediate GREEN: 14/15 passed; round-trip exposed Godot JSON numbers becoming floats.
 - Final focused verification: 15/15 passed with no `ERROR` or `SCRIPT ERROR` output.
+
+## Serialization Edge-Case Fix
+
+- Successful `upgrade`, `coins`, and `heal` rewards now clear score, enemy index, and used-card transients before entering the deck lifecycle. Each resulting runtime state is covered by a direct dictionary restore round trip.
+- An exhausted five-card mission now resolves by score. A higher player score follows normal win handling; a tie or lower score follows normal loss handling, including HP, coins, consecutive losses, help buff, retry, and game-over behavior.
+- Restore now accepts generated UIDs only in canonical `card-N` form and requires `next_uid` to exceed every owned generated suffix, preventing restored allocation collisions.
+- `set_deck` now accepts changes only in `deck` or `retry` lifecycle states and rejects active, reward, champion, and game-over states.
+- Restore now requires `help_buff` to equal `consecutive_losses >= 2`.
+
+## Edge-Case TDD Evidence
+
+- RED: focused suite failed deck lifecycle checks, five-draw resolution, all three reward round trips, unsafe `next_uid`, noncanonical UID, and help-buff consistency checks.
+- GREEN: focused suite reached 19/19 after shared mission resolution and restore invariants were implemented.

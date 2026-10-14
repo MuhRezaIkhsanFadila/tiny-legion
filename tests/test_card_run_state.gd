@@ -23,6 +23,22 @@ func test_set_deck_requires_five_unique_owned_uids() -> void:
 	check(state.set_deck(["starter-drone", "starter-bot", "starter-sniper", "card-4", "card-5"]), "accept exactly five owned UIDs")
 
 
+func test_set_deck_only_changes_deck_during_deck_or_retry_lifecycle() -> void:
+	var state = _ready_state()
+	var replacement := ["card-5", "card-4", "starter-sniper", "starter-bot", "starter-drone"]
+	state.start_mission()
+	check(not state.set_deck(replacement), "active mission rejects deck changes")
+	for uid in ["starter-drone", "starter-bot", "starter-sniper"]:
+		state.record_duel(uid, &"player")
+	check(not state.set_deck(replacement), "pending reward rejects deck changes")
+	state.apply_reward(&"coins")
+	check(state.set_deck(replacement), "deck lifecycle accepts deck changes")
+	state.start_mission()
+	for uid in replacement.slice(0, 3):
+		state.record_duel(uid, &"enemy")
+	check(state.set_deck(replacement), "retry lifecycle accepts deck changes")
+
+
 func test_card_can_only_be_used_once_per_mission() -> void:
 	var state = _ready_state()
 	check(state.start_mission(), "valid deck starts mission")
@@ -84,6 +100,21 @@ func test_invalid_outcome_does_not_mutate() -> void:
 	var before: Dictionary = state.to_dictionary()
 	check(not state.record_duel("starter-drone", &"invalid"), "unknown outcome rejected")
 	eq(state.to_dictionary(), before, "invalid outcome has no side effects")
+
+
+func test_five_draws_resolve_as_normal_loss_and_round_trip() -> void:
+	var state = _ready_state()
+	state.start_mission()
+	var result: Variant = true
+	for uid in state.deck:
+		result = state.record_duel(uid, &"draw")
+	eq(result, &"retry", "equal exhausted score resolves as loss")
+	eq(state.hp, 85, "exhausted draw loss deducts HP")
+	eq(state.coins, 11, "exhausted draw loss grants assistance coins")
+	eq(state.consecutive_losses, 1, "exhausted draw increments losses")
+	var restored = load("res://scripts/card_run_state.gd").new()
+	check(restored.from_dictionary(state.to_dictionary()), "exhausted mission state restores")
+	eq(restored.to_dictionary(), state.to_dictionary(), "exhausted mission round trips")
 
 
 func test_all_five_missions_have_exact_enemy_decks() -> void:
@@ -172,6 +203,19 @@ func test_upgrade_and_heal_rewards_validate_before_mutation() -> void:
 	eq(state.hp, 100, "heal adds fifteen capped at one hundred")
 
 
+func test_each_reward_clears_transients_and_round_trips() -> void:
+	for choice in [&"upgrade", &"coins", &"heal"]:
+		var state = _ready_state()
+		_win_mission(state)
+		var uid := "starter-bot" if choice == &"upgrade" else ""
+		check(state.apply_reward(choice, uid), "%s reward applies" % choice)
+		eq([state.player_score, state.enemy_score, state.enemy_index], [0, 0, 0], "%s clears scores and index" % choice)
+		eq(state.used_uids, [], "%s clears used cards" % choice)
+		var restored = load("res://scripts/card_run_state.gd").new()
+		check(restored.from_dictionary(state.to_dictionary()), "%s resulting deck state restores" % choice)
+		eq(restored.to_dictionary(), state.to_dictionary(), "%s resulting state round trips" % choice)
+
+
 func test_dictionary_round_trip_preserves_all_run_fields() -> void:
 	var state = _ready_state()
 	state.hp = 73
@@ -239,6 +283,34 @@ func test_restore_rejects_floats_and_cross_field_inconsistencies_atomically() ->
 	invalid = before.duplicate(true)
 	invalid.lifecycle = "game_over"
 	check(not state.from_dictionary(invalid), "terminal lifecycle must match HP and score")
+
+
+func test_restore_rejects_unsafe_next_uid_and_help_buff_mismatch() -> void:
+	var state = _ready_state()
+	var before: Dictionary = state.to_dictionary()
+	for unsafe_uid in ["5", "4"]:
+		var invalid := before.duplicate(true)
+		invalid.next_uid = unsafe_uid
+		check(not state.from_dictionary(invalid), "next UID must exceed owned suffixes")
+		eq(state.to_dictionary(), before, "unsafe next UID rejection is atomic")
+
+	var invalid := before.duplicate(true)
+	invalid.collection[4].uid = "card-05"
+	invalid.deck[4] = "card-05"
+	check(not state.from_dictionary(invalid), "noncanonical generated UID rejected")
+
+	invalid = before.duplicate(true)
+	invalid.collection[4].uid = "card-4"
+	check(not state.from_dictionary(invalid), "UID collision rejected")
+
+	invalid = before.duplicate(true)
+	invalid.consecutive_losses = "2"
+	invalid.help_buff = false
+	check(not state.from_dictionary(invalid), "missing help buff rejected")
+
+	invalid = before.duplicate(true)
+	invalid.help_buff = true
+	check(not state.from_dictionary(invalid), "early help buff rejected")
 
 
 func _state_with_five_cards():
