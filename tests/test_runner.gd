@@ -4,6 +4,7 @@ const SUITES := [
 	"res://tests/test_smoke.gd",
 	"res://tests/test_run_state.gd",
 	"res://tests/test_battle_flow.gd",
+	"res://tests/test_card_duel_engine.gd",
 ]
 
 var assertions_failed := 0

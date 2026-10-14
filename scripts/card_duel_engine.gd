@@ -1,0 +1,108 @@
+class_name CardDuelEngine
+extends RefCounted
+
+const HP_WEIGHT := 0.35
+const ATK_WEIGHT := 2.0
+const INIT_WEIGHT := 1.25
+const RANGE_WEIGHT := 1.5
+const ADVANTAGE := 1.25
+const DISADVANTAGE := 0.85
+const LEVEL_MULTIPLIERS := [1.0, 1.5, 2.0]
+
+
+static func calculate_base(card: Dictionary) -> float:
+	return card.hp * HP_WEIGHT + card.atk * ATK_WEIGHT + card.init * INIT_WEIGHT + card.range * RANGE_WEIGHT
+
+
+static func type_modifier(type: StringName, opposing_type: StringName) -> float:
+	if (type == &"power" and opposing_type == &"speed") or (type == &"speed" and opposing_type == &"technique") or (type == &"technique" and opposing_type == &"power"):
+		return ADVANTAGE
+	if (opposing_type == &"power" and type == &"speed") or (opposing_type == &"speed" and type == &"technique") or (opposing_type == &"technique" and type == &"power"):
+		return DISADVANTAGE
+	return 1.0
+
+
+static func calculate(card: Dictionary, level: int, opposing_card: Dictionary, _opposing_level: int, _rng: Variant) -> Dictionary:
+	var base := calculate_base(card)
+	var level_modifier: float = LEVEL_MULTIPLIERS[level - 1]
+	var matchup := type_modifier(card.type, opposing_card.type)
+	var skill: StringName = card.skill
+	var opposing_skill: StringName = opposing_card.skill
+	var score := base
+	var skill_label := ""
+
+	match skill:
+		&"overclock":
+			score += card.init * INIT_WEIGHT
+			skill_label = "Overclock: initiative x2"
+		&"bulwark":
+			score += card.hp * HP_WEIGHT * 0.3
+			skill_label = "Bulwark: HP +30%"
+		&"marksman":
+			if opposing_card.type == &"power":
+				score += card.atk * ATK_WEIGHT * 0.35
+				skill_label = "Marksman: ATK +35% vs Power"
+		&"barrage":
+			score += card.range * 3.0
+			skill_label = "Barrage: range x3 added"
+		&"demolition":
+			score -= card.hp * HP_WEIGHT * 0.1
+			skill_label = "Demolition: HP -10%, power +30%"
+
+	if opposing_skill == &"fortress" and matchup == ADVANTAGE:
+		matchup = 1.10
+		skill_label = "Fortress: opponent advantage capped"
+	elif skill == &"unbreakable" and matchup == DISADVANTAGE:
+		matchup = 1.0
+		skill_label = "Unbreakable: disadvantage ignored"
+
+	score *= level_modifier * matchup
+	if skill == &"cleave":
+		score *= 1.2
+		skill_label = "Cleave: power +20%"
+	elif skill == &"demolition":
+		score *= 1.3
+
+	var breakdown := ["Base: %.2f" % base, "Level x%.2f" % level_modifier, "Type x%.2f" % matchup]
+	if skill_label != "":
+		breakdown.append(skill_label)
+	return {"score": score, "breakdown": breakdown}
+
+
+static func duel(player: Dictionary, enemy: Dictionary, rng: Variant) -> Dictionary:
+	var player_result := calculate(player.card, player.level, enemy.card, enemy.level, rng)
+	var enemy_result := calculate(enemy.card, enemy.level, player.card, player.level, rng)
+	var player_variation: float = rng.randf_range(0.95, 1.05)
+	var enemy_variation: float = rng.randf_range(0.95, 1.05)
+	var player_score: float = snappedf(player_result.score * player_variation, 0.1)
+	var enemy_score: float = snappedf(enemy_result.score * enemy_variation, 0.1)
+	var winner: StringName = &"draw"
+	if player_score > enemy_score:
+		winner = &"player"
+	elif enemy_score > player_score:
+		winner = &"enemy"
+	player_result.breakdown.append("Variation x%.3f" % player_variation)
+	enemy_result.breakdown.append("Variation x%.3f" % enemy_variation)
+	return {
+		"player_score": player_score,
+		"enemy_score": enemy_score,
+		"player_breakdown": player_result.breakdown,
+		"enemy_breakdown": enemy_result.breakdown,
+		"winner": winner,
+		"prediction": _prediction_from_scores(player_result.score, enemy_result.score),
+	}
+
+
+static func prediction(player: Dictionary, enemy: Dictionary) -> StringName:
+	var player_result := calculate(player.card, player.level, enemy.card, enemy.level, null)
+	var enemy_result := calculate(enemy.card, enemy.level, player.card, player.level, null)
+	return _prediction_from_scores(player_result.score, enemy_result.score)
+
+
+static func _prediction_from_scores(player_score: float, enemy_score: float) -> StringName:
+	var ratio := player_score / enemy_score
+	if ratio >= 1.12:
+		return &"advantageous"
+	if ratio <= 0.88:
+		return &"risky"
+	return &"balanced"
