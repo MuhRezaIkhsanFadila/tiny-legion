@@ -185,6 +185,21 @@ func test_terminal_outcomes_are_game_over_and_champion() -> void:
 	eq(state.coins, 14, "champion win grants six coins")
 
 
+func test_mission_five_exhausted_two_one_win_round_trips_as_champion() -> void:
+	var state = _ready_state()
+	state.mission = 5
+	state.start_mission()
+	var outcomes := [&"player", &"enemy", &"player", &"draw", &"draw"]
+	var result: Variant = true
+	for index in state.deck.size():
+		result = state.record_duel(state.deck[index], outcomes[index])
+	eq(result, &"champion", "exhausted higher score wins mission five")
+	eq([state.player_score, state.enemy_score, state.enemy_index], [2, 1, 5], "terminal score retained")
+	var restored = load("res://scripts/card_run_state.gd").new()
+	check(restored.from_dictionary(state.to_dictionary()), "exhausted champion restores")
+	eq(restored.to_dictionary(), state.to_dictionary(), "exhausted champion round trips")
+
+
 func test_upgrade_and_heal_rewards_validate_before_mutation() -> void:
 	var state = _ready_state()
 	_win_mission(state)
@@ -311,6 +326,41 @@ func test_restore_rejects_unsafe_next_uid_and_help_buff_mismatch() -> void:
 	invalid = before.duplicate(true)
 	invalid.help_buff = true
 	check(not state.from_dictionary(invalid), "early help buff rejected")
+
+
+func test_deck_restore_rejects_stale_transients_atomically() -> void:
+	var state = _ready_state()
+	var before: Dictionary = state.to_dictionary()
+	var mutations := [
+		{"field": "player_score", "value": "1"},
+		{"field": "enemy_score", "value": "1"},
+		{"field": "enemy_index", "value": "1", "used": ["starter-drone"]},
+	]
+	for mutation in mutations:
+		var invalid := before.duplicate(true)
+		invalid[mutation.field] = mutation.value
+		if mutation.has("used"):
+			invalid.used_uids = mutation.used
+		check(not state.from_dictionary(invalid), "deck rejects stale %s" % mutation.field)
+		eq(state.to_dictionary(), before, "stale deck rejection is atomic")
+
+
+func test_restore_enforces_exact_starter_identities() -> void:
+	var state = _ready_state()
+	var before: Dictionary = state.to_dictionary()
+	var malformed := before.duplicate(true)
+	malformed.collection[0].card_id = "bot"
+	check(not state.from_dictionary(malformed), "starter UID cannot map to another card")
+
+	malformed = before.duplicate(true)
+	malformed.collection.remove_at(0)
+	malformed.deck[0] = "card-4"
+	check(not state.from_dictionary(malformed), "missing starter identity rejected")
+
+	malformed = before.duplicate(true)
+	malformed.collection[3].uid = "starter-drone"
+	check(not state.from_dictionary(malformed), "duplicate starter UID rejected")
+	eq(state.to_dictionary(), before, "malformed starter restores are atomic")
 
 
 func _state_with_five_cards():

@@ -174,6 +174,12 @@ func from_dictionary(data: Variant) -> bool:
 		return false
 	var owned := {}
 	var highest_uid := 3
+	var starters := {
+		"starter-drone": "drone",
+		"starter-bot": "bot",
+		"starter-sniper": "sniper",
+	}
+	var found_starters := {}
 	var next_collection: Array[Dictionary] = []
 	for item in data.collection:
 		if not item is Dictionary or not item.has("uid") or not item.has("card_id") or not item.has("level"):
@@ -181,7 +187,9 @@ func from_dictionary(data: Variant) -> bool:
 		if not item.uid is String or item.uid.is_empty() or owned.has(item.uid):
 			return false
 		if item.uid in ["starter-drone", "starter-bot", "starter-sniper"]:
-			pass
+			if item.card_id != starters[item.uid]:
+				return false
+			found_starters[item.uid] = true
 		elif item.uid.begins_with("card-"):
 			var suffix: String = item.uid.trim_prefix("card-")
 			var parsed_suffix = _strict_int(suffix)
@@ -197,6 +205,8 @@ func from_dictionary(data: Variant) -> bool:
 			return false
 		owned[item.uid] = true
 		next_collection.append({"uid": item.uid, "card_id": item.card_id, "level": item_level})
+	if found_starters.size() != starters.size():
+		return false
 	if numbers.next_uid <= highest_uid:
 		return false
 	if data.deck.size() != DECK_SIZE:
@@ -224,7 +234,7 @@ func from_dictionary(data: Variant) -> bool:
 		return false
 	match phase:
 		"deck":
-			if numbers.player_score >= 3 or numbers.enemy_score >= 3:
+			if numbers.player_score != 0 or numbers.enemy_score != 0 or numbers.enemy_index != 0 or not next_used.is_empty():
 				return false
 		"active":
 			if numbers.player_score >= 3 or numbers.enemy_score >= 3 or numbers.enemy_index >= DECK_SIZE:
@@ -238,7 +248,8 @@ func from_dictionary(data: Variant) -> bool:
 			if not player_lost or numbers.player_score >= 3 or numbers.hp <= 0:
 				return false
 		"champion":
-			if numbers.mission != 5 or numbers.player_score != 3 or numbers.enemy_score >= 3:
+			var player_won: bool = numbers.player_score == 3 or (numbers.enemy_index == DECK_SIZE and numbers.player_score > numbers.enemy_score)
+			if numbers.mission != 5 or not player_won or numbers.enemy_score >= 3:
 				return false
 		"game_over":
 			var player_lost: bool = numbers.enemy_score == 3 or (numbers.enemy_index == DECK_SIZE and numbers.player_score <= numbers.enemy_score)

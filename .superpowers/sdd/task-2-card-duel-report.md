@@ -56,3 +56,16 @@ Implemented pure five-mission card run state and mission definitions without mod
 
 - RED: focused suite failed deck lifecycle checks, five-draw resolution, all three reward round trips, unsafe `next_uid`, noncanonical UID, and help-buff consistency checks.
 - GREEN: focused suite reached 19/19 after shared mission resolution and restore invariants were implemented.
+
+## Terminal Restore Predicate Fix
+
+- Champion restore now matches runtime win resolution: mission five accepts either three player wins or an exhausted five-card deck where the player score is strictly higher than the enemy score.
+- Added a runtime mission-five `2-1` result with two draws and verified the champion state restores and round trips.
+- Deck lifecycle restore now requires fully clean mission transients: zero scores, zero enemy index, and no used UIDs. Pending reward remains prohibited by lifecycle consistency.
+- Restore now requires exactly one canonical mapping for each starter identity: `starter-drone` to `drone`, `starter-bot` to `bot`, and `starter-sniper` to `sniper`.
+- Added atomic rejection tests for stale deck transients, swapped starter mappings, missing starters, and duplicate starter UIDs.
+
+## Final TDD Evidence
+
+- RED: focused suite reported 19/22, failing exhausted champion restore, stale deck transient rejection, and starter identity validation.
+- GREEN: focused suite reached 22/22 after aligning restore predicates with runtime behavior.
