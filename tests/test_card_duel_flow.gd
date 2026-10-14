@@ -25,41 +25,32 @@ func test_card_view_exposes_complete_visual_contract() -> void:
 
 
 func test_deterministic_win_applies_reward_and_opens_next_mission_shop() -> void:
-	var game = load("res://main.tscn").instantiate()
-	game.test_seed = 424242
-	game.start_new_game()
-	eq(game.phase, &"shop", "new game opens shop")
-	eq(game.shop_offers.size(), 5, "shop has five offers")
-	while game.run_state.collection.size() < 5:
-		check(game.buy_offer(0), "starter economy can buy two cards")
-	for item in game.run_state.collection:
-		game.toggle_deck(item.uid)
-	eq(game.run_state.deck.size(), 5, "one-click toggles fill deck")
-	check(game.can_start_mission(), "exactly five cards enable mission")
-	check(game.start_mission(), "mission starts")
-	eq(game.phase, &"briefing", "mission opens briefing")
-	game.show_duel()
-	check(not game.current_enemy.is_empty(), "enemy card is visible")
-	var uid: String = game.run_state.deck[0]
-	check(game.choose_card(uid), "unused card can be selected")
-	game.complete_current_mission_for_test(&"player")
-	check(uid in game.run_state.used_uids, "player UID marked used")
-	check(str(game.current_enemy.uid) in game.used_enemy_uids, "enemy UID marked used")
+	var game = _game_with_fixture(["titan", "titan", "titan", "titan", "titan"], 3, 1103)
+	_drive_mission(game, game.run_state.deck)
+	eq(game.run_state.player_score, 3, "engine fixture wins three rounds")
+	eq(game.run_state.used_uids.size(), 3, "winning cards marked used")
+	eq(game.used_enemy_uids.size(), 3, "defeated enemy cards marked used")
 	eq(game.phase, &"reward", "win opens reward")
-	check(game.apply_reward(&"coins"), "reward applies")
+	var reward = game.screen.find_child("RewardCoins", true, false)
+	var reward_button = reward.find_children("*", "Button", true, false)[0]
+	reward_button.pressed.emit()
 	eq(game.run_state.mission, 2, "reward advances mission")
 	eq(game.phase, &"shop", "next mission returns to shop")
 	game.free()
 
 
 func test_deterministic_loss_deducts_hp_and_retries_same_mission() -> void:
-	var game = _game_at_duel()
+	var game = _game_with_fixture(["sniper", "drone", "bot", "sniper", "drone"], 1, 2207)
 	var hp_before: int = game.run_state.hp
-	game.complete_current_mission_for_test(&"enemy")
+	_drive_mission(game, game.run_state.deck)
+	eq(game.run_state.enemy_score, 3, "engine fixture loses three rounds")
+	eq(game.run_state.used_uids.size(), 4, "all resolved losing-fixture cards marked used")
+	eq(game.used_enemy_uids.size(), 4, "all resolved enemy cards marked used")
 	eq(game.run_state.hp, hp_before - 15, "loss deducts HP")
 	eq(game.run_state.mission, 1, "loss keeps mission")
 	eq(game.phase, &"retry", "loss opens retry result")
-	game.retry_mission()
+	var retry = game.screen.find_children("*", "Button", true, false)[0]
+	retry.pressed.emit()
 	eq(game.phase, &"shop", "retry returns to shop")
 	game.free()
 
@@ -251,3 +242,36 @@ func _game_at_reward() -> Node:
 	game.complete_current_mission_for_test(&"player")
 	game.show_reward()
 	return game
+
+
+func _game_with_fixture(card_ids: Array, level: int, seed: int) -> Node:
+	var game = load("res://main.tscn").instantiate()
+	game.test_seed = seed
+	game.start_new_game()
+	var uids: Array = []
+	for card_id in card_ids:
+		var item: Dictionary = game.run_state.add_card(card_id, level)
+		uids.append(item.uid)
+	check(game.run_state.set_deck(uids), "valid fixture deck accepted")
+	check(game.start_mission(), "fixture mission starts")
+	game.show_duel()
+	return game
+
+
+func _drive_mission(game: Node, card_order: Array) -> void:
+	var index := 0
+	while game.run_state.lifecycle == &"active":
+		check(game.choose_card(card_order[index]), "round %d chooses unused fixture card" % (index + 1))
+		var result: Dictionary = game.resolve_duel()
+		check(not result.is_empty(), "round %d resolves through duel engine" % (index + 1))
+		var skip = game.screen.find_child("ResultAdvance", true, false)
+		if skip:
+			skip.pressed.emit()
+		var progression = game.screen.find_child("NextRound", true, false)
+		if progression == null:
+			progression = game.screen.find_child("ClaimReward", true, false)
+		if progression == null:
+			progression = game.screen.find_child("ContinueResult", true, false)
+		check(progression != null, "round %d exposes production progression" % (index + 1))
+		progression.pressed.emit()
+		index += 1

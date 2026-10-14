@@ -26,6 +26,25 @@ Implemented the active card-duel UI and a playable five-card flow from shop thro
 - Full: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd` => 48/48 passed.
 - Boot: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --editor --quit` => exit 0.
 
+## Production Full-Flow Test Fix
+
+- Replaced injected winner usage in the deterministic win/loss full-flow tests with valid owned-card fixtures and fixed RNG seeds.
+- The win fixture uses five level-3 Titans with seed `1103`; each resolved round calls `choose_card` and `resolve_duel`, traverses result progression, then claims the coin reward through the rendered reward-card button and verifies the mission-two shop.
+- The loss fixture uses level-1 Sniper, Drone, Bot, Sniper, Drone with seed `2207`; it resolves a deterministic four-round 0-3 loss, traverses result continuation and retry buttons, and verifies HP deduction and unchanged mission.
+- Both paths assert player and enemy used UID counts and terminal score. No winner is injected in either full-flow assertion.
+- `complete_current_mission_for_test` remains because separate reward setup, repeated game-over, and five-mission champion tests still consume it; the reviewed full-flow tests no longer do.
+
+## Production Full-Flow TDD Evidence
+
+- RED: production-button traversal initially failed because the helper had already consumed terminal progression; the seeded loss fixture also proved its actual terminal round count is four, not three.
+- GREEN: focused suite reached 15/15 after aligning assertions with the verified engine outcomes and traversing reward/retry controls from their rendered screens.
+
+## Production Full-Flow Verification
+
+- Focused: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd -- --suite=test_card_duel_flow` => 15/15 passed.
+- Full: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd` => 59/59 passed.
+- Boot: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --editor --quit` => exit 0.
+
 ## Result Progression Fix
 
 - Incomplete result reveal now exposes only `SKIP`; `NEXT ROUND`, `CLAIM REWARD`, and terminal `CONTINUE` controls are created only after the final stage or skip.
