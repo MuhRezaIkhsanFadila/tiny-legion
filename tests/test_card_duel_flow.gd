@@ -24,7 +24,7 @@ func test_card_view_exposes_complete_visual_contract() -> void:
 	view.free()
 
 
-func test_full_flow_is_playable_from_three_starters() -> void:
+func test_deterministic_win_applies_reward_and_opens_next_mission_shop() -> void:
 	var game = load("res://main.tscn").instantiate()
 	game.test_seed = 424242
 	game.start_new_game()
@@ -42,25 +42,25 @@ func test_full_flow_is_playable_from_three_starters() -> void:
 	check(not game.current_enemy.is_empty(), "enemy card is visible")
 	var uid: String = game.run_state.deck[0]
 	check(game.choose_card(uid), "unused card can be selected")
-	var first_result: Dictionary = game.resolve_duel()
-	check(not first_result.is_empty(), "duel resolves")
+	game.complete_current_mission_for_test(&"player")
 	check(uid in game.run_state.used_uids, "player UID marked used")
 	check(str(game.current_enemy.uid) in game.used_enemy_uids, "enemy UID marked used")
-	while game.run_state.lifecycle == &"active":
-		game.show_duel()
-		var next_uid: String = game.next_unused_uid()
-		game.choose_card(next_uid)
-		game.resolve_duel()
-	if game.run_state.lifecycle == &"retry":
-		game.show_run_end(&"retry")
-		game.retry_mission()
-		eq(game.phase, &"shop", "loss retries through shop")
-	else:
-		game.show_reward()
-		eq(game.phase, &"reward", "win opens reward")
-		check(game.apply_reward(&"coins"), "reward applies")
-		eq(game.run_state.mission, 2, "reward advances mission")
-		eq(game.phase, &"shop", "next mission returns to shop")
+	eq(game.phase, &"reward", "win opens reward")
+	check(game.apply_reward(&"coins"), "reward applies")
+	eq(game.run_state.mission, 2, "reward advances mission")
+	eq(game.phase, &"shop", "next mission returns to shop")
+	game.free()
+
+
+func test_deterministic_loss_deducts_hp_and_retries_same_mission() -> void:
+	var game = _game_at_duel()
+	var hp_before: int = game.run_state.hp
+	game.complete_current_mission_for_test(&"enemy")
+	eq(game.run_state.hp, hp_before - 15, "loss deducts HP")
+	eq(game.run_state.mission, 1, "loss keeps mission")
+	eq(game.phase, &"retry", "loss opens retry result")
+	game.retry_mission()
+	eq(game.phase, &"shop", "retry returns to shop")
 	game.free()
 
 
@@ -117,7 +117,21 @@ func test_confirm_button_resolves_only_once() -> void:
 	game.free()
 
 
-func test_result_reveals_stages_and_skip_shows_score_ui() -> void:
+func test_resolution_guard_blocks_direct_reentry_until_result_initialized() -> void:
+	var game = _game_at_duel()
+	game.choose_card(game.run_state.deck[0])
+	var reentry_result: Array[Dictionary] = []
+	game.resolution_transition_hook = func(): reentry_result.append(game.resolve_duel())
+	game.resolve_duel()
+	eq(reentry_result.size(), 1, "transition hook attempted direct reentry")
+	check(reentry_result[0].is_empty(), "guard rejects reentry")
+	eq(game.run_state.used_uids.size(), 1, "duel records once")
+	check(not game.resolving, "guard clears after result initialization")
+	eq(game.phase, &"result", "result screen initialized before guard clears")
+	game.free()
+
+
+func test_result_skip_gates_progression_until_reveal_complete() -> void:
 	var game = _game_at_duel()
 	game.instant_result_reveal = false
 	game.choose_card(game.run_state.deck[0])
@@ -125,10 +139,47 @@ func test_result_reveals_stages_and_skip_shows_score_ui() -> void:
 	eq(game.result_reveal_index, 1, "result starts with first stage")
 	var control: Button = game.screen.find_child("ResultAdvance", true, false)
 	eq(control.text, "SKIP", "result starts with Skip control")
+	check(game.screen.find_child("NextRound", true, false) == null, "next round hidden during reveal")
+	check(game.screen.find_child("ClaimReward", true, false) == null, "reward hidden during reveal")
+	check(game.screen.find_child("ContinueResult", true, false) == null, "continue hidden during reveal")
 	control.pressed.emit()
 	check(game.result_reveal_complete, "skip reveals every stage")
 	check(game.screen.find_child("RoundScore", true, false) != null, "round score UI is visible")
 	check(game.result_lines_text().contains("Base") and game.result_lines_text().contains("Level") and game.result_lines_text().contains("Type") and game.result_lines_text().contains("Variation") and game.result_lines_text().contains("FINAL"), "all calculation stages shown")
+	check(game.screen.find_child("NextRound", true, false) != null, "progression appears after skip")
+	game.free()
+
+
+func test_timed_result_stages_are_ordered_and_stale_callback_is_ignored() -> void:
+	var game = _game_at_duel()
+	game.instant_result_reveal = false
+	game.choose_card(game.run_state.deck[0])
+	game.resolve_duel()
+	var expected := ["Base", "Level", "Type", "Overclock", "Variation", "FINAL"]
+	for stage in range(1, 7):
+		eq(game.result_reveal_index, stage, "stage %d active" % stage)
+		check(game.result_lines_text().contains(expected[stage - 1]), "stage %d reveals %s" % [stage, expected[stage - 1]])
+		if stage < 6:
+			check(game.screen.find_child("NextRound", true, false) == null, "progression gated at stage %d" % stage)
+			game.advance_result_stage(game.result_reveal_generation)
+	check(game.result_reveal_complete, "final stage completes reveal")
+	check(game.screen.find_child("NextRound", true, false) != null, "control appears after final stage")
+	var stale_generation: int = game.result_reveal_generation
+	game.show_shop()
+	game.advance_result_stage(stale_generation)
+	eq(game.phase, &"shop", "stale result callback cannot change phase")
+	game.free()
+
+
+func test_prediction_has_separate_icon_and_text_contract() -> void:
+	var game = _game_at_duel()
+	var uid: String = game.run_state.deck[0]
+	game.card_view_for_uid(uid).hovered.emit(uid, true)
+	var view = game.card_view_for_uid(uid)
+	var icon: Label = view.find_child("PredictionIcon", true, false)
+	var text: Label = view.find_child("PredictionText", true, false)
+	check(icon != null and icon.text in ["↑", "—", "!"], "prediction has semantic icon")
+	check(text != null and text.text in ["UNGGUL", "SEIMBANG", "BERISIKO"], "prediction has explicit text")
 	game.free()
 
 

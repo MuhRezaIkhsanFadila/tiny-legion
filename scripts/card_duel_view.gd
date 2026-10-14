@@ -52,11 +52,20 @@ func configure(instance: Dictionary, card: Dictionary, mode: StringName, predict
 	skill.add_theme_color_override("font_color", COLORS.amber)
 	column.add_child(skill)
 	if prediction != &"" and bool(instance.get("show_prediction", false)):
-		var prediction_label := Label.new()
-		prediction_label.name = "Prediction"
-		prediction_label.text = {&"advantageous": "↑ UNGGUL", &"balanced": "— SEIMBANG", &"risky": "! BERISIKO"}.get(prediction, "")
-		prediction_label.add_theme_color_override("font_color", {&"advantageous": COLORS.green, &"balanced": COLORS.amber, &"risky": COLORS.coral}.get(prediction, COLORS.text))
-		column.add_child(prediction_label)
+		var prediction_row := HBoxContainer.new()
+		prediction_row.name = "Prediction"
+		column.add_child(prediction_row)
+		var prediction_color: Color = {&"advantageous": COLORS.green, &"balanced": COLORS.amber, &"risky": COLORS.coral}.get(prediction, COLORS.text)
+		var prediction_icon := Label.new()
+		prediction_icon.name = "PredictionIcon"
+		prediction_icon.text = {&"advantageous": "↑", &"balanced": "—", &"risky": "!"}.get(prediction, "")
+		prediction_icon.add_theme_color_override("font_color", prediction_color)
+		prediction_row.add_child(prediction_icon)
+		var prediction_text := Label.new()
+		prediction_text.name = "PredictionText"
+		prediction_text.text = {&"advantageous": "UNGGUL", &"balanced": "SEIMBANG", &"risky": "BERISIKO"}.get(prediction, "")
+		prediction_text.add_theme_color_override("font_color", prediction_color)
+		prediction_row.add_child(prediction_text)
 	if bool(instance.get("used", false)):
 		var used := Label.new()
 		used.name = "UsedOverlay"

@@ -26,6 +26,26 @@ Implemented the active card-duel UI and a playable five-card flow from shop thro
 - Full: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd` => 48/48 passed.
 - Boot: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --editor --quit` => exit 0.
 
+## Result Progression Fix
+
+- Incomplete result reveal now exposes only `SKIP`; `NEXT ROUND`, `CLAIM REWARD`, and terminal `CONTINUE` controls are created only after the final stage or skip.
+- Result callbacks carry a reveal generation and validate both generation and active phase, so delayed callbacks no-op after leaving the result screen.
+- The resolution guard remains active through state recording and result-screen construction. A direct transition hook regression attempts synchronous re-entry and proves only one duel is recorded before the guard clears.
+- Split the prior conditional full-flow test into deterministic win and loss paths. Win applies a reward and reaches the next-mission shop; loss verifies HP deduction, unchanged mission, and retry shop.
+- Timed-stage coverage now drives Base, Level, Type, Skill, Variation, and Final in order and checks progression remains gated until completion.
+- Prediction presentation now has named `PredictionIcon` and `PredictionText` labels, preserving icon-plus-text accessibility independently of color.
+
+## Result Progression TDD Evidence
+
+- RED: focused tests reported missing transition hook/generation APIs, missing named progression controls, and missing prediction icon/text labels.
+- GREEN: focused suite reached 15/15 after adding guarded result generations, delayed control creation, and split prediction labels.
+
+## Result Progression Verification
+
+- Focused: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd -- --suite=test_card_duel_flow` => 15/15 passed.
+- Full: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/test_runner.gd` => 59/59 passed.
+- Boot: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --editor --quit` => exit 0.
+
 ## Concerns
 
 - Task 4 still owns atomic save/continue, complete localization, desktop resize contracts, and deletion of retired grid helpers.

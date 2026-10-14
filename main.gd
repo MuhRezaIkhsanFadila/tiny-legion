@@ -26,7 +26,9 @@ var hovered_uid := ""
 var pending_transition: Variant = true
 var result_reveal_index := 0
 var result_reveal_complete := false
+var result_reveal_generation := 0
 var instant_result_reveal := OS.has_feature("headless")
+var resolution_transition_hook: Callable
 var test_seed := 0
 var rng := RandomNumberGenerator.new()
 var screen: Control
@@ -216,19 +218,22 @@ func resolve_duel() -> Dictionary:
 	last_result = CardDuelEngineScript.duel({"card": CardData.get_card(item.card_id), "level": item.level}, {"card": CardData.get_card(current_enemy.card_id), "level": current_enemy.level}, rng)
 	var transition = run_state.record_duel(selected_uid, last_result.winner)
 	used_enemy_uids.append(current_enemy.uid)
-	resolving = false
 	show_round_result(transition)
+	if resolution_transition_hook.is_valid():
+		resolution_transition_hook.call()
+	resolving = false
 	return last_result
 
 
 func show_round_result(transition: Variant = true) -> void:
 	phase = &"result"
 	pending_transition = transition
+	result_reveal_generation += 1
 	result_reveal_index = 6 if instant_result_reveal else 1
 	result_reveal_complete = instant_result_reveal
 	_render_result()
 	if not instant_result_reveal and is_inside_tree():
-		_reveal_next_stage()
+		_reveal_next_stage(result_reveal_generation)
 
 
 func _render_result() -> void:
@@ -250,11 +255,14 @@ func _render_result() -> void:
 		skip.name = "ResultAdvance"
 		return
 	if pending_transition is StringName and pending_transition == &"reward":
-		_add_button(body, "CLAIM REWARD", show_reward)
+		var claim := _add_button(body, "CLAIM REWARD", show_reward)
+		claim.name = "ClaimReward"
 	elif pending_transition is StringName and pending_transition in [&"retry", &"champion", &"game_over"]:
-		_add_button(body, "CONTINUE", show_run_end.bind(pending_transition))
+		var continue_button := _add_button(body, "CONTINUE", show_run_end.bind(pending_transition))
+		continue_button.name = "ContinueResult"
 	else:
-		_add_button(body, "NEXT ROUND", show_duel)
+		var next := _add_button(body, "NEXT ROUND", show_duel)
+		next.name = "NextRound"
 
 
 func skip_result_reveal() -> void:
@@ -263,17 +271,21 @@ func skip_result_reveal() -> void:
 	_render_result()
 
 
-func _reveal_next_stage() -> void:
-	if result_reveal_complete or phase != &"result":
+func _reveal_next_stage(generation: int) -> void:
+	if result_reveal_complete or phase != &"result" or generation != result_reveal_generation:
 		return
 	await get_tree().create_timer(0.45).timeout
-	if result_reveal_complete or phase != &"result":
+	advance_result_stage(generation)
+	if not result_reveal_complete and phase == &"result" and generation == result_reveal_generation:
+		_reveal_next_stage(generation)
+
+
+func advance_result_stage(generation: int) -> void:
+	if result_reveal_complete or phase != &"result" or generation != result_reveal_generation:
 		return
 	result_reveal_index += 1
 	result_reveal_complete = result_reveal_index >= 6
 	_render_result()
-	if not result_reveal_complete:
-		_reveal_next_stage()
 
 
 func show_reward() -> void:
