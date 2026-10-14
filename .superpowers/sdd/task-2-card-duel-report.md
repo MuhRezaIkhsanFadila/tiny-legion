@@ -69,3 +69,10 @@ Implemented pure five-mission card run state and mission definitions without mod
 
 - RED: focused suite reported 19/22, failing exhausted champion restore, stale deck transient rejection, and starter identity validation.
 - GREEN: focused suite reached 22/22 after aligning restore predicates with runtime behavior.
+
+## Fresh Run Restore Fix
+
+- `from_dictionary` now accepts an empty deck only for a clean `deck` lifecycle, allowing a freshly constructed run and initial shop state to round trip.
+- Deck lifecycle states still reject partial deck sizes from one through four; all active, reward, retry, champion, and game-over states continue to require exactly five cards.
+- RED: focused suite reported 23/24 because the fresh empty-deck state could not restore.
+- GREEN: focused suite reached 24/24 after making deck-size validation lifecycle-aware.

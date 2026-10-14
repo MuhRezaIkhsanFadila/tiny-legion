@@ -14,6 +14,25 @@ func test_defaults_and_starter_collection_are_deterministic() -> void:
 	eq(state.deck_slots, 5, "five deck slots")
 
 
+func test_fresh_run_state_round_trips_with_empty_deck() -> void:
+	var state = load("res://scripts/card_run_state.gd").new()
+	var restored = load("res://scripts/card_run_state.gd").new()
+	check(restored.from_dictionary(state.to_dictionary()), "clean initial deck state restores")
+	eq(restored.to_dictionary(), state.to_dictionary(), "fresh state round trips")
+
+
+func test_partial_deck_restore_is_rejected_atomically() -> void:
+	var state = load("res://scripts/card_run_state.gd").new()
+	state.add_card("blade")
+	var before: Dictionary = state.to_dictionary()
+	var available := ["starter-drone", "starter-bot", "starter-sniper", "card-4"]
+	for size in range(1, 5):
+		var invalid := before.duplicate(true)
+		invalid.deck = available.slice(0, size)
+		check(not state.from_dictionary(invalid), "deck size %d rejected" % size)
+		eq(state.to_dictionary(), before, "partial deck rejection is atomic")
+
+
 func test_set_deck_requires_five_unique_owned_uids() -> void:
 	var state = _state_with_five_cards()
 	check(not state.set_deck(["starter-drone"]), "reject fewer than five")

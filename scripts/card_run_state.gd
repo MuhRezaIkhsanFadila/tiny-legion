@@ -209,8 +209,6 @@ func from_dictionary(data: Variant) -> bool:
 		return false
 	if numbers.next_uid <= highest_uid:
 		return false
-	if data.deck.size() != DECK_SIZE:
-		return false
 	var next_deck: Array[String] = []
 	for uid in data.deck:
 		if not uid is String or uid in next_deck or not owned.has(uid):
@@ -227,6 +225,8 @@ func from_dictionary(data: Variant) -> bool:
 		return false
 	var phase: String = data.lifecycle
 	if phase not in ["deck", "active", "reward", "retry", "champion", "game_over"]:
+		return false
+	if (phase == "deck" and data.deck.size() not in [0, DECK_SIZE]) or (phase != "deck" and data.deck.size() != DECK_SIZE):
 		return false
 	if data.pending_reward != (phase == "reward"):
 		return false
