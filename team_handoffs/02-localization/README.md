@@ -1,194 +1,83 @@
-# Panduan Anggota 2: Bahasa Indonesia dan Inggris
+# Panduan Anggota 2: Teks Indonesia dan Inggris
 
 ## Tujuan
 
-Tugas kamu adalah menyiapkan seluruh tulisan Tiny Legion dalam Bahasa Indonesia
-dan Bahasa Inggris. Kamu tidak perlu coding. Hasil tugas akan dibaca oleh sistem
-localization Godot.
+Menyiapkan seluruh teks game dalam Bahasa Indonesia (`id`) dan Bahasa Inggris (`en`) untuk alur 5v5: menu, cara main, shop, briefing, battle, result, reward, champion/game over.
 
-## Aplikasi yang Digunakan
+## Sumber kebenaran
 
-Pilih salah satu:
+`scripts/locale.gd` berisi `const KEYS` dengan 117 key, tiap key `{"id": ..., "en": ...}`.
 
-- Microsoft Excel.
-- Google Sheets.
-- LibreOffice Calc.
-- VS Code atau editor teks lain yang mendukung UTF-8.
+- `ui.csv` menyalin 117 key yang sama dengan kolom `keys,id,en`.
+- `review-checklist.csv` punya 117 baris dengan kolom `key,screen,reviewed_id,reviewed_en,length_ok,notes`.
+- Key baru harus ditambahkan integrator ke `locale.gd` lebih dulu; jangan mengarang key yang tidak ada di kode.
 
-## File yang Boleh Diubah
+## Placeholder
 
-Kamu hanya boleh mengubah:
-
-```text
-team_handoffs/02-localization/ui.csv
-team_handoffs/02-localization/review-checklist.csv
-team_handoffs/02-localization/HANDOFF.md
-```
-
-Jangan mengubah script, scene, atau folder anggota lain.
-
-## Memahami `ui.csv`
-
-Format file:
-
-```csv
-keys,id,en
-MENU_NEW_GAME,Main Baru,New Game
-MENU_CONTINUE,Lanjutkan,Continue
-```
-
-Arti kolom:
-
-- `keys`: ID yang dipakai kode game. Jangan diubah.
-- `id`: tulisan Bahasa Indonesia.
-- `en`: tulisan Bahasa Inggris.
-
-## Langkah Pengerjaan
-
-### 1. Buka file sebagai CSV UTF-8
-
-Jika memakai Excel atau LibreOffice:
-
-1. Buka `ui.csv`.
-2. Pastikan delimiter yang dipakai adalah koma.
-3. Pastikan encoding adalah UTF-8.
-4. Jangan mengubah urutan kolom `keys,id,en`.
-
-Jika memakai Google Sheets:
-
-1. Import `ui.csv` ke spreadsheet kosong.
-2. Kerjakan terjemahan.
-3. Download kembali sebagai **Comma-separated values (.csv)**.
-4. Pastikan nama file tetap `ui.csv`.
-
-### 2. Lengkapi semua kategori teks
-
-Tambahkan dan terjemahkan teks untuk:
-
-- Menu utama dan konfirmasi Main Baru.
-- Pengaturan bahasa dan audio.
-- Shop, pembelian, reroll, dan pesan kegagalan.
-- Placement dan batas empat unit.
-- Battle, aksi Gerak/Serang/Batal/Akhiri Giliran.
-- Nama status dan ability.
-- Action log battle.
-- Reward, Win, dan Game Over.
-- Pesan save, load, dan save rusak.
-- Nama dan deskripsi delapan hero.
-- Kredit dan lisensi audio.
-
-Contoh baris tambahan:
-
-```csv
-MENU_CONFIRM_NEW_GAME,Hapus permainan lama dan mulai baru?,Delete the previous run and start a new one?
-ERROR_NOT_ENOUGH_COINS,Koin tidak cukup,Not enough coins
-PLACEMENT_UNIT_LIMIT,Maksimal empat unit,Maximum four units
-BATTLE_SELECT_MOVE,Pilih kotak tujuan,Select a destination
-BATTLE_SELECT_TARGET,Pilih target serangan,Select an attack target
-RESULT_COINS_GAINED,Mendapat {amount} koin,Gained {amount} coins
-CARD_DRONE_NAME,Drone,Drone
-CARD_DRONE_DESCRIPTION,Robot cepat dengan efek Freeze,A fast robot with Freeze
-ABILITY_FREEZE_DESCRIPTION,Melewatkan satu giliran target,Skips the target's next turn
-```
-
-### 3. Jaga placeholder
-
-Placeholder adalah teks dalam kurung kurawal, misalnya `{amount}` atau `{wave}`.
-Placeholder harus sama pada kedua bahasa.
+Kode memakai format GDScript `%d` dan `%s`, bukan `{amount}`. Jumlah dan jenis token wajib sama pada `id` dan `en`.
 
 Benar:
 
 ```csv
-HEADER_WAVE,Wave {wave}/10,Wave {wave}/10
+MENU_SAVED_RUN,MISI %d · HP %d · KOIN %d,MISSION %d · HP %d · COINS %d
 ```
 
-Salah:
+Salah (token Inggris kurang satu):
 
 ```csv
-HEADER_WAVE,Wave {wave}/10,Wave 1/10
+MENU_SAVED_RUN,MISI %d · HP %d · KOIN %d,MISSION %d · COINS %d
 ```
 
-### 4. Gunakan gaya bahasa yang konsisten
-
-Gunakan kata berikut secara konsisten:
+## Istilah tetap
 
 | Konsep | Indonesia | Inggris |
 |---|---|---|
-| Move | Gerak | Move |
-| Attack | Serang | Attack |
-| End Turn | Akhiri Giliran | End Turn |
 | Shop | Toko | Shop |
-| Placement | Penempatan | Placement |
+| Formation | Formasi | Formation |
+| Frontline | Garis depan | Frontline |
+| Backline | Garis belakang | Backline |
+| Mission | Misi | Mission |
 | Coins | Koin | Coins |
-| Wave | Wave | Wave |
+| Base HP | HP markas | Base HP |
+| Upgrade | Upgrade | Upgrade |
+| Merge | Menyatu | Merge |
+| Stars | Bintang | Stars |
 
-Jangan menerjemahkan nama resmi berikut:
+Nama gedung Hukum, FTI, Studi Islam, FISIP tidak diterjemahkan.
 
-- Hukum
-- FTI
-- Studi Islam
-- FISIP
+## Cek visual, bukan panjang string
 
-### 5. Periksa panjang tulisan
+`length_ok=true` hanya boleh diisi setelah teks dilihat langsung di layar:
 
-Gunakan teks tombol yang singkat. Hindari terjemahan panjang seperti:
+1. Jalankan game windowed pada 1280x720 dan 1920x1080.
+2. Buka menu, cara main, shop, briefing, battle, result, reward, champion, game over untuk `id`, lalu ulangi untuk `en`.
+3. Pastikan tidak ada teks terpotong, tumpang tindih, atau keluar panel.
+4. Tulis layar dan resolusi yang diperiksa di kolom `notes`, misalnya `1280x720 menu+reward ok; 1920x1080 battle ok`.
 
-`Silakan menekan tombol ini untuk mengakhiri giliran unit sekarang`
+String pendek tetap bisa terpotong oleh panel sempit; pengukuran jumlah karakter bukan bukti.
 
-Gunakan:
+## Status saat ini (2026-11-11)
 
-`Akhiri Giliran`
+- `ui.csv`: 117 baris, tanpa key duplikat, tanpa sel kosong, key identik dengan `locale.gd`.
+- `review-checklist.csv`: 117 baris, semua flag `true`, tetapi kolom `notes` kosong sehingga tidak ada catatan layar/resolusi yang diperiksa.
+- Artinya konsistensi data sudah, verifikasi visual belum terbukti. Jangan menyebut lokalisasi "lulus uji tampilan" sampai poin cek visual dijalankan.
 
-### 6. Isi review checklist
+## Aturan teknis
 
-Setelah satu key diperiksa, isi `review-checklist.csv`:
+- Key unik, huruf kapital dan underscore.
+- Tidak ada sel `id` atau `en` kosong, tanpa spasi di awal/akhir, tanpa line break.
+- Teks berisi koma harus dibungkus tanda kutip CSV.
+- File UTF-8, delimiter koma.
 
-```csv
-MENU_NEW_GAME,menu,true,true,true,
-```
+## Checklist
 
-Arti nilai:
-
-- `reviewed_id=true`: Bahasa Indonesia sudah diperiksa.
-- `reviewed_en=true`: Bahasa Inggris sudah diperiksa.
-- `length_ok=true`: teks cukup pendek untuk UI.
-- `notes`: catatan jika ada keputusan khusus.
-
-Tambahkan satu baris checklist untuk setiap key di `ui.csv`.
-
-## Aturan Teknis
-
-- Setiap key harus unik.
-- Key menggunakan huruf kapital dan underscore.
-- Tidak boleh ada sel terjemahan kosong.
-- Jangan menambah spasi di awal atau akhir teks.
-- Jangan memasukkan line break di dalam sel.
-- Jangan mengubah nama key yang sudah ada.
-- Jangan memakai koma di dalam teks kecuali teks dibungkus tanda kutip CSV.
-- Jangan mengubah format placeholder.
-
-## Cara Memeriksa Hasil
-
-1. Urutkan kolom key dan cari key yang duplikat.
-2. Cari sel kosong pada kolom `id` dan `en`.
-3. Cari semua `{...}` dan bandingkan placeholder kedua bahasa.
-4. Pastikan nama gedung sama persis pada kedua bahasa.
-5. Buka CSV dengan editor teks dan pastikan tidak rusak menjadi satu kolom.
-6. Pastikan file tersimpan dalam UTF-8.
-
-## Checklist Sebelum Mengumpulkan
-
-- [ ] Semua key memiliki Bahasa Indonesia.
-- [ ] Semua key memiliki Bahasa Inggris.
-- [ ] Tidak ada key duplikat.
-- [ ] Placeholder kedua bahasa sama.
+- [ ] 117 key di `ui.csv` sama dengan `locale.gd`.
+- [ ] Token `%d`/`%s` sejenis dan sejumlah pada kedua bahasa.
+- [ ] Tidak ada key duplikat atau sel kosong.
+- [ ] Tiap key punya baris di `review-checklist.csv`.
+- [ ] Flag `length_ok` didukung catatan layar dan resolusi.
 - [ ] Nama gedung tidak diterjemahkan.
-- [ ] Semua baris ada di `review-checklist.csv`.
-- [ ] Semua kolom review bernilai `true`.
-- [ ] File tersimpan sebagai CSV UTF-8.
-- [ ] Tidak ada script atau scene yang ikut berubah.
 
-## Cara Mengumpulkan
+## Mengumpulkan
 
-Kirim folder `02-localization` kepada ketua tim. Sertakan catatan jika ada istilah
-yang perlu diputuskan bersama.
+Kirim folder `02-localization` kepada integrator. Sebutkan key yang perlu ditambah atau diubah di `locale.gd`; anggota tidak mengedit script.

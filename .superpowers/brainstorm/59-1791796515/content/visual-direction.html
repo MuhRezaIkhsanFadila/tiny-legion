@@ -1,0 +1,117 @@
+<style>
+  .direction-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:22px; }
+  .direction { border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--surface); cursor:pointer; transition:.2s ease; }
+  .direction:hover { transform:translateY(-3px); border-color:var(--accent); }
+  .direction.selected { outline:3px solid var(--accent); outline-offset:3px; }
+  .game { aspect-ratio:16/11; padding:10px; display:grid; grid-template-rows:auto 1fr auto; gap:8px; font-family:system-ui,sans-serif; }
+  .hud { display:flex; justify-content:space-between; align-items:center; font-size:9px; font-weight:800; }
+  .stats { display:flex; gap:5px; }
+  .pill { padding:3px 6px; border-radius:20px; }
+  .arena-wrap { display:grid; grid-template-columns:1fr 27%; gap:7px; min-height:0; }
+  .arena { display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(4,1fr); gap:2px; padding:5px; border-radius:8px; }
+  .cell { display:flex; align-items:center; justify-content:center; border-radius:3px; font-size:14px; min-width:0; }
+  .side { padding:7px; border-radius:8px; display:flex; flex-direction:column; gap:5px; font-size:8px; }
+  .portrait { height:38px; display:flex; align-items:center; justify-content:center; font-size:25px; border-radius:6px; }
+  .bar { height:4px; border-radius:5px; overflow:hidden; background:#17202c; }
+  .bar span { display:block; height:100%; width:67%; }
+  .actions { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+  .action { padding:6px 3px; text-align:center; border-radius:6px; font-size:8px; font-weight:800; }
+  .turn { font-size:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card-body { padding:14px; }
+  .card-body h3 { margin:0 0 5px; }
+  .card-body p { margin:0; font-size:13px; line-height:1.45; }
+
+  .neon .game { background:#080d18; color:#dff8ff; }
+  .neon .hud { color:#61e8ff; }
+  .neon .pill { background:#111c30; border:1px solid #294363; }
+  .neon .arena { background:#0e1728; border:1px solid #293b59; }
+  .neon .cell { background:#17253a; border:1px solid #243c59; }
+  .neon .cell.player { background:#193650; box-shadow:inset 0 0 0 1px #2ac5f4; }
+  .neon .cell.enemy { background:#48202c; box-shadow:inset 0 0 0 1px #ff6484; }
+  .neon .cell.active { box-shadow:0 0 10px #ffe56a,inset 0 0 0 2px #ffe56a; }
+  .neon .side { background:#101a2b; border:1px solid #294363; }
+  .neon .portrait { background:linear-gradient(145deg,#152842,#1e3455); }
+  .neon .bar span { background:#48e0a4; }
+  .neon .action { color:#07101d; background:#5fe3fb; }
+  .neon .action.alt { color:#dff8ff; background:#202d46; }
+  .neon .turn { color:#8ca5bd; }
+
+  .field .game { background:#e9dfc3; color:#292a22; font-family:Georgia,serif; }
+  .field .hud { color:#3a4931; }
+  .field .pill { background:#f7edcf; border:1px solid #776747; border-radius:4px; }
+  .field .arena { background:#6d7652; border:3px double #423b29; border-radius:3px; }
+  .field .cell { background:#99a36e; border:1px dashed rgba(50,54,35,.45); border-radius:0; }
+  .field .cell.player { background:#b7c58a; box-shadow:inset 0 0 0 2px #e9d369; }
+  .field .cell.enemy { background:#aa745e; box-shadow:inset 0 0 0 2px #733b31; }
+  .field .cell.active { outline:3px solid #fff3a3; z-index:1; }
+  .field .side { background:#f6ebcc; border:2px solid #64553b; border-radius:3px; }
+  .field .portrait { background:#d8c89e; border:1px solid #776747; border-radius:2px; }
+  .field .bar span { background:#8a9f4e; }
+  .field .action { color:#fff7dc; background:#54653e; border-radius:3px; }
+  .field .action.alt { background:#8c6a45; }
+  .field .turn { color:#635b48; font-style:italic; }
+
+  .arcade .game { background:#21152e; color:#fff9e8; font-family:"Trebuchet MS",sans-serif; }
+  .arcade .hud { color:#ffe36d; text-shadow:1px 1px #9e3c68; }
+  .arcade .pill { background:#38204d; border:2px solid #7d4cac; border-radius:7px; }
+  .arcade .arena { background:#4c2c69; border:3px solid #f6bd4b; box-shadow:4px 4px 0 #100a16; border-radius:5px; }
+  .arcade .cell { background:#634080; border:1px solid #9d6cbd; border-radius:2px; }
+  .arcade .cell.player { background:#287d86; box-shadow:inset 0 0 0 2px #60edf0; }
+  .arcade .cell.enemy { background:#a13f69; box-shadow:inset 0 0 0 2px #ff84a9; }
+  .arcade .cell.active { animation:pulse 1s infinite alternate; }
+  .arcade .side { background:#38204d; border:2px solid #7d4cac; border-radius:5px; box-shadow:3px 3px 0 #100a16; }
+  .arcade .portrait { background:#563571; border:2px solid #f6bd4b; border-radius:4px; }
+  .arcade .bar span { background:#64df75; }
+  .arcade .action { color:#291335; background:#ffe36d; border:2px solid #b77f22; border-radius:4px; }
+  .arcade .action.alt { color:#fff; background:#df5687; border-color:#8e3155; }
+  .arcade .turn { color:#e6b8fa; }
+  @keyframes pulse { from{box-shadow:inset 0 0 0 2px #ffe36d} to{box-shadow:0 0 10px #ffe36d,inset 0 0 0 2px #fff} }
+  @media(max-width:900px){.direction-grid{grid-template-columns:1fr}.game{aspect-ratio:16/9}}
+</style>
+
+<h2>Pilih arah visual Tiny Legion</h2>
+<p class="subtitle">Semua opsi memakai layout battle taktis yang sama: arena 8x4, detail unit aktif, dan tiga aksi utama. Klik satu yang paling cocok untuk game final.</p>
+
+<div class="direction-grid">
+  <div class="direction neon" data-choice="neon-command" onclick="toggleSelect(this)">
+    <div class="game">
+      <div class="hud"><b>TINY LEGION // OPS</b><div class="stats"><span class="pill">HP 100</span><span class="pill">WAVE 03/10</span><span class="pill">12 C</span></div></div>
+      <div class="arena-wrap"><div class="arena">
+        <i class="cell"></i><i class="cell player">🛡️</i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🤖</i><i class="cell"></i>
+        <i class="cell player">🛸</i><i class="cell"></i><i class="cell active">⚔️</i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🚀</i><i class="cell"></i><i class="cell"></i>
+        <i class="cell"></i><i class="cell player">🔫</i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🦾</i><i class="cell"></i>
+        <i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">💣</i><i class="cell"></i><i class="cell"></i>
+      </div><div class="side"><div class="portrait">⚔️</div><b>BLADE // LV.2</b><span>HP 8/9 · ATK 8</span><div class="bar"><span></span></div><span>SPEED · MOVE 3</span><span>Target: Artillery</span></div></div>
+      <div><div class="actions"><div class="action">MOVE</div><div class="action">ATTACK</div><div class="action alt">END TURN</div></div><div class="turn">Turn 4 · Player phase · Select a reachable cell</div></div>
+    </div>
+    <div class="card-body"><h3>A. Neon Command</h3><p>Panel komando sci-fi yang bersih. Sangat jelas untuk status, range, dan feedback taktis; paling dekat dengan tema robot saat ini.</p></div>
+  </div>
+
+  <div class="direction field" data-choice="field-manual" onclick="toggleSelect(this)">
+    <div class="game">
+      <div class="hud"><b>TINY LEGION · FIELD MAP</b><div class="stats"><span class="pill">Life 100</span><span class="pill">Wave III</span><span class="pill">12 coins</span></div></div>
+      <div class="arena-wrap"><div class="arena">
+        <i class="cell"></i><i class="cell player">🛡️</i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🤖</i><i class="cell"></i>
+        <i class="cell player">🛸</i><i class="cell"></i><i class="cell active">⚔️</i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🚀</i><i class="cell"></i><i class="cell"></i>
+        <i class="cell"></i><i class="cell player">🔫</i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🦾</i><i class="cell"></i>
+        <i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">💣</i><i class="cell"></i><i class="cell"></i>
+      </div><div class="side"><div class="portrait">⚔️</div><b>Blade · Veteran</b><span>Health 8 of 9 · Attack 8</span><div class="bar"><span></span></div><span>Swift · 3 steps</span><span>Marked: Artillery</span></div></div>
+      <div><div class="actions"><div class="action">March</div><div class="action">Strike</div><div class="action alt">Hold</div></div><div class="turn">Round 4 · Your move · Choose a square on the field</div></div>
+    </div>
+    <div class="card-body"><h3>B. Field Manual</h3><p>Peta strategi analog dengan warna militer dan kertas. Terasa seperti board game, hangat, dan berbeda, tetapi kurang selaras dengan karakter robot.</p></div>
+  </div>
+
+  <div class="direction arcade" data-choice="pixel-arcade" onclick="toggleSelect(this)">
+    <div class="game">
+      <div class="hud"><b>TINY LEGION!</b><div class="stats"><span class="pill">♥ 100</span><span class="pill">WAVE 3</span><span class="pill">● 12</span></div></div>
+      <div class="arena-wrap"><div class="arena">
+        <i class="cell"></i><i class="cell player">🛡️</i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🤖</i><i class="cell"></i>
+        <i class="cell player">🛸</i><i class="cell"></i><i class="cell active">⚔️</i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🚀</i><i class="cell"></i><i class="cell"></i>
+        <i class="cell"></i><i class="cell player">🔫</i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">🦾</i><i class="cell"></i>
+        <i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell enemy">💣</i><i class="cell"></i><i class="cell"></i>
+      </div><div class="side"><div class="portrait">⚔️</div><b>BLADE LV.2</b><span>HP 8/9 · POW 8</span><div class="bar"><span></span></div><span>SPEEDY! MOVE 3</span><span>VS ARTILLERY</span></div></div>
+      <div><div class="actions"><div class="action">MOVE!</div><div class="action">SMASH!</div><div class="action alt">PASS</div></div><div class="turn">PLAYER TURN! Pick a glowing tile!</div></div>
+    </div>
+    <div class="card-body"><h3>C. Pixel Arcade</h3><p>Warna berani dan energi game kabinet. Cocok untuk target 11–15 tahun dan terasa hidup, tetapi kepadatan visual perlu dikontrol.</p></div>
+  </div>
+</div>

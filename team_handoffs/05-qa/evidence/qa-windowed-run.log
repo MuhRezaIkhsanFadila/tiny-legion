@@ -1,0 +1,137 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.62 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1650 Ti
+
+BUILD 20261111-1704 engine=4.7.2-stable (official) window=(1280, 720)
+CAPTURE user://qa-menu.png error=0 phase=menu
+SCREEN menu overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-howto.png error=0 phase=menu
+SCREEN howto overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+LANGUAGE id=BAHASA: ID en=LANGUAGE: EN new_game=true howto=true
+CAPTURE user://qa-menu-en.png error=0 phase=menu
+SCREEN menu-en overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-shop-en.png error=0 phase=shop
+SCREEN shop-en overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+LOCALE shop_en_heading=true start=true
+GATE units=0 start_disabled=true reason=NEED 0/5 UNITS IN FORMATION
+PURCHASE 1 coins 8->2 collection=4
+PURCHASE 2 coins 2->0 collection=5
+FORMATION deck=5 collection=5 start_disabled=false
+CAPTURE user://qa-shop_full.png error=0 phase=shop
+SCREEN shop_full overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+LOCALE shop_full_en=true
+CAPTURE user://qa-en-briefing.png error=0 phase=briefing
+SCREEN en-briefing overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-en-battle_locked.png error=0 phase=battle
+SCREEN en-battle_locked overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-en-battle_mid.png error=0 phase=battle
+en BATTLE_PLAY phase=battle actions=48
+CAPTURE user://qa-en-result.png error=0 phase=result
+SCREEN en-result overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+en VERDICT winner=player text=LEGION HOLDS survivors=4 mission=1 hp=100 coins=6
+CAPTURE user://qa-en-reward.png error=0 phase=reward
+SCREEN en-reward overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+en REWARD coins 6->10 phase=shop mission=2 lifecycle=deck
+EN_MISSION outcome=reward phase=shop mission=2 hp=100
+CAPTURE user://qa-shop-mission2-en.png error=0 phase=shop
+SCREEN shop-mission2-en overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+LOCALE shop_back_id=true start=true
+CONTINUE enabled=true
+CONTINUE phase=shop mission=2 deck=5 coins=10
+CAPTURE user://qa-shop.png error=0 phase=shop
+SCREEN shop overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-shop_full.png error=0 phase=shop
+SCREEN shop_full overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-id-briefing.png error=0 phase=briefing
+SCREEN id-briefing overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-id-battle_locked.png error=0 phase=battle
+SCREEN id-battle_locked overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-id-battle_mid.png error=0 phase=battle
+id BATTLE_PLAY phase=battle actions=35
+CAPTURE user://qa-id-result.png error=0 phase=result
+SCREEN id-result overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+id VERDICT winner=enemy text=AKADEMI MENANG survivors=0 mission=2 hp=85 coins=13
+CAPTURE user://qa-id-run_end.png error=0 phase=retry
+id RUN_END phase=retry lifecycle=retry hp=85
+ID_MISSION outcome=retry phase=shop mission=2 hp=85 lifecycle=retry
+CAPTURE user://qa-loop1-briefing.png error=0 phase=briefing
+SCREEN loop1-briefing overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop1-battle_locked.png error=0 phase=battle
+SCREEN loop1-battle_locked overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop1-battle_mid.png error=0 phase=battle
+loop1 BATTLE_PLAY phase=battle actions=35
+CAPTURE user://qa-loop1-result.png error=0 phase=result
+SCREEN loop1-result overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+loop1 VERDICT winner=enemy text=AKADEMI MENANG survivors=0 mission=2 hp=70 coins=16
+CAPTURE user://qa-loop1-run_end.png error=0 phase=retry
+loop1 RUN_END phase=retry lifecycle=retry hp=70
+LOOP 1 outcome=retry phase=shop mission=2 hp=70 lifecycle=retry
+CAPTURE user://qa-loop2-briefing.png error=0 phase=briefing
+SCREEN loop2-briefing overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop2-battle_locked.png error=0 phase=battle
+SCREEN loop2-battle_locked overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop2-battle_mid.png error=0 phase=battle
+loop2 BATTLE_PLAY phase=battle actions=35
+CAPTURE user://qa-loop2-result.png error=0 phase=result
+SCREEN loop2-result overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+loop2 VERDICT winner=enemy text=AKADEMI MENANG survivors=0 mission=2 hp=55 coins=19
+CAPTURE user://qa-loop2-run_end.png error=0 phase=retry
+loop2 RUN_END phase=retry lifecycle=retry hp=55
+LOOP 2 outcome=retry phase=shop mission=2 hp=55 lifecycle=retry
+CAPTURE user://qa-loop3-briefing.png error=0 phase=briefing
+SCREEN loop3-briefing overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop3-battle_locked.png error=0 phase=battle
+SCREEN loop3-battle_locked overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop3-battle_mid.png error=0 phase=battle
+loop3 BATTLE_PLAY phase=battle actions=35
+CAPTURE user://qa-loop3-result.png error=0 phase=result
+SCREEN loop3-result overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+loop3 VERDICT winner=enemy text=AKADEMI MENANG survivors=0 mission=2 hp=40 coins=22
+CAPTURE user://qa-loop3-run_end.png error=0 phase=retry
+loop3 RUN_END phase=retry lifecycle=retry hp=40
+LOOP 3 outcome=retry phase=shop mission=2 hp=40 lifecycle=retry
+CAPTURE user://qa-loop4-briefing.png error=0 phase=briefing
+SCREEN loop4-briefing overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop4-battle_locked.png error=0 phase=battle
+SCREEN loop4-battle_locked overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop4-battle_mid.png error=0 phase=battle
+loop4 BATTLE_PLAY phase=battle actions=35
+CAPTURE user://qa-loop4-result.png error=0 phase=result
+SCREEN loop4-result overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+loop4 VERDICT winner=enemy text=AKADEMI MENANG survivors=0 mission=2 hp=25 coins=25
+CAPTURE user://qa-loop4-run_end.png error=0 phase=retry
+loop4 RUN_END phase=retry lifecycle=retry hp=25
+LOOP 4 outcome=retry phase=shop mission=2 hp=25 lifecycle=retry
+CAPTURE user://qa-loop5-briefing.png error=0 phase=briefing
+SCREEN loop5-briefing overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop5-battle_locked.png error=0 phase=battle
+SCREEN loop5-battle_locked overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop5-battle_mid.png error=0 phase=battle
+loop5 BATTLE_PLAY phase=battle actions=35
+CAPTURE user://qa-loop5-result.png error=0 phase=result
+SCREEN loop5-result overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+loop5 VERDICT winner=enemy text=AKADEMI MENANG survivors=0 mission=2 hp=10 coins=28
+CAPTURE user://qa-loop5-run_end.png error=0 phase=retry
+loop5 RUN_END phase=retry lifecycle=retry hp=10
+LOOP 5 outcome=retry phase=shop mission=2 hp=10 lifecycle=retry
+CAPTURE user://qa-loop6-briefing.png error=0 phase=briefing
+SCREEN loop6-briefing overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop6-battle_locked.png error=0 phase=battle
+SCREEN loop6-battle_locked overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-loop6-battle_mid.png error=0 phase=battle
+loop6 BATTLE_PLAY phase=battle actions=35
+CAPTURE user://qa-loop6-result.png error=0 phase=result
+SCREEN loop6-result overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+loop6 VERDICT winner=enemy text=AKADEMI MENANG survivors=0 mission=2 hp=0 coins=31
+CAPTURE user://qa-loop6-run_end.png error=0 phase=game_over
+loop6 RUN_END phase=game_over lifecycle=game_over hp=0
+LOOP 6 outcome=game_over phase=game_over mission=2 hp=0 lifecycle=game_over
+CAPTURE user://qa-terminal.png error=0 phase=game_over
+SCREEN terminal overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+TERMINAL phase=game_over lifecycle=game_over mission=2 hp=0 coins=31
+RESIZE request=1280x720 window=(1280, 720) viewport=(1280.0, 720.0)
+SCREEN terminal-1280x720 overflow=0 clipped_labels=0 window=(1280, 720) viewport=(1280.0, 720.0) lane=
+RESIZE request=1600x900 window=(1600, 900) viewport=(1280.0, 720.0)
+SCREEN terminal-1600x900 overflow=0 clipped_labels=0 window=(1600, 900) viewport=(1280.0, 720.0) lane=
+CAPTURE user://qa-terminal-1600x900.png error=0 phase=game_over
+RESIZE request=1280x720 window=(1280, 720) viewport=(1280.0, 720.0)
+FAILURES []

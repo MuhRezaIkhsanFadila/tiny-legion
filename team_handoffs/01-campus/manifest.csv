@@ -1,5 +1,5 @@
-building_id,official_name,direction,scene_path,status,notes
-hukum,Hukum,north,scenes/campus_hukum.tscn,NOT_STARTED,
-fti,FTI,south,scenes/campus_fti.tscn,NOT_STARTED,
-studi_islam,Studi Islam,east,scenes/campus_studi_islam.tscn,NOT_STARTED,
-fisip,FISIP,west,scenes/campus_fisip.tscn,NOT_STARTED,
+building_id,official_name,direction,scene_path,status,notes,path_png
+hukum,Hukum,north,,DONE,"Navy simetris; pedimen segitiga dan lima pilar klasik; papan HUKUM putih; lampu emas dan pohon bundar",building-hukum.png
+fti,FTI,south,,DONE,"Slab ungu dengan menara offset; tiga strip cyan; panel dan sirip vertikal; antena beacon merah; papan FTI",building-fti.png
+studi_islam,Studi Islam,east,,DONE,"Hijau; kubah tengah dan dua kubah sudut; lengkung runcing dan portal iwan; dua menara finial emas; palem",building-studi-islam.png
+fisip,FISIP,west,,DONE,"Bata empat lantai; grid jendela rapat sebagian menyala; lis lantai; tangga samping; parapet dan unit atap",building-fisip.png

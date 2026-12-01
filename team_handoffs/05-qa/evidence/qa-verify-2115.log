@@ -1,0 +1,137 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.62 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1650 Ti
+
+RENDER_EN [COINS 7   ·   BASE HP 100   ·   38 ACTIONS]
+PASS EN result summary keeps coin number
+PASS EN result summary keeps base HP number
+PASS EN result summary keeps action count
+PASS BUG-001: numbers are no longer concatenated
+PASS BUG-001: separators survive translation
+LANG_ACTIVE en
+TEXTS_BATTLE 65 nodes
+  [BATTLE] LIVE REPLAY · 5 VS 5 · DETERMINISTIC
+  [BATTLE] FRONT LINE CONTACT
+  [BATTLE] ACTIONS 0 / 105
+  [BATTLE] RESULT LOCKED
+  [BATTLE] YOUR LEGION
+  [BATTLE] 330 / 330 HP
+  [BATTLE] 5 / 5 ALIVE
+  [BATTLE] FRONT 2 · BACK 3
+  [BATTLE] HP is computed from the unit formula
+  [BATTLE] ENGINEERING ACADEMY
+  [BATTLE] 402 / 402 HP
+  [BATTLE] 5 / 5 ALIVE
+  [BATTLE] FRONT 2 · BACK 3
+  [BATTLE] HP is computed from the unit formula
+  [BATTLE] FRONT LINE →
+  [BATTLE] ← FRONT LINE
+  [BATTLE] DRONE
+  [BATTLE] ★
+  [BATTLE] 48/48 · EN 0
+  [BATTLE] KO
+  [BATTLE] BOT
+  [BATTLE] ★
+  [BATTLE] 120/120 · EN 0
+  [BATTLE] KO
+  [BATTLE] SNIPER
+  [BATTLE] ★
+  [BATTLE] 66/66 · EN 0
+  [BATTLE] KO
+  [BATTLE] DRONE
+  [BATTLE] ★
+  [BATTLE] 48/48 · EN 0
+  [BATTLE] KO
+  [BATTLE] DRONE
+  [BATTLE] ★
+  [BATTLE] 48/48 · EN 0
+  [BATTLE] KO
+  [BATTLE] DRONE
+  [BATTLE] ★
+  [BATTLE] 48/48 · EN 0
+  [BATTLE] KO
+  [BATTLE] BOT
+  [BATTLE] ★
+  [BATTLE] 120/120 · EN 0
+  [BATTLE] KO
+  [BATTLE] SNIPER
+  [BATTLE] ★
+  [BATTLE] 66/66 · EN 0
+  [BATTLE] KO
+  [BATTLE] DRONE
+  [BATTLE] ★
+  [BATTLE] 48/48 · EN 0
+  [BATTLE] KO
+  [BATTLE] BOT
+  [BATTLE] ★
+  [BATTLE] 120/120 · EN 0
+  [BATTLE] KO
+  [BATTLE] COMBAT LOG · LAST 5
+  [BATTLE] Replay is running automatically. The winner is not decided yet.
+  [BATTLE] PAUSE
+  [BATTLE] SKIP
+  [BATTLE] SPEED
+  [BATTLE] 1×
+  [BATTLE] 2×
+  [BATTLE] 4×
+  [BATTLE] The winner is revealed after the final event.
+ID_LEFTOVERS_BATTLE []
+PASS BATTLE has no Indonesian leftovers in EN mode
+PASS transport button exists
+PASS BUG-002: autoplay shows pause label, got PAUSE
+PASS TeamBattleView exists
+REPLAY_T0 event_index=0 paused=false finished=false label=PAUSE
+PASS real PlayButton click pauses the running replay
+PASS BUG-002: paused shows resume label, got CONTINUE
+PASS second real PlayButton click resumes the replay
+PASS BUG-002: resumed shows pause label, got PAUSE
+PASS SkipButton exists
+PASS skip() finishes the replay
+PASS BUG-002: finished shows done label, got DONE
+PASS finished replay reaches the result screen, phase=result
+TEXTS_RESULT 13 nodes
+  [RESULT] MISSION 1/5
+  [RESULT] HP  85
+  [RESULT] COINS 11
+  [RESULT] DECK 5/5
+  [RESULT] BATTLE RESULT
+  [RESULT] MISSION 1 · Hukum · Orientation Circuit
+  [RESULT] THE ACADEMY WINS
+  [RESULT] COINS 11   ·   BASE HP 85   ·   60 ACTIONS
+  [RESULT] UNITS ALIVE · 2/5
+  [RESULT] Drone / HP 15/48 · UDARA
+  [RESULT] Drone / HP 48/48 · UDARA
+  [RESULT] REWARD · ONE CARD UPGRADE   /   +4 COINS   /   +15 HP
+  [RESULT] CONTINUE
+ID_LEFTOVERS_RESULT ["MISSION 1 · Hukum · Orientation Circuit<-Hukum", "Drone / HP 15/48 · UDARA<-UDARA", "Drone / HP 48/48 · UDARA<-UDARA"]
+FAIL RESULT has no Indonesian leftovers in EN mode
+RESULT_SUMMARY [COINS 11   ·   BASE HP 85   ·   60 ACTIONS]
+PASS result summary line found in EN
+PASS BUG-001: result summary numbers not concatenated
+PASS BUG-001: result summary keeps two separators
+TEXTS_REWARD 15 nodes
+  [REWARD] MISSION 1/5
+  [REWARD] HP  85
+  [REWARD] COINS 11
+  [REWARD] DECK 5/5
+  [REWARD] MISSION COMPLETE
+  [REWARD] CHOOSE ONE REWARD
+  [REWARD] UPGRADE ONE CARD
+  [REWARD] Raise 1 card by one level · Level 2 stats ×1.25 · Level 3 stats ×1.5
+  [REWARD] CHOOSE
+  [REWARD] ADD 4 COINS
+  [REWARD] Stock for the next mission shop
+  [REWARD] CHOOSE
+  [REWARD] RESTORE 15 HP
+  [REWARD] Keeps the base safer
+  [REWARD] CHOOSE
+ID_LEFTOVERS_REWARD []
+PASS REWARD has no Indonesian leftovers in EN mode
+STATE_BEFORE_RETRY mission=1 losses=1 lifecycle=retry
+PASS start mission 2 for the retry seed check
+REPLAY_M2_ATTEMPT1 enemy/actions=30/hp=0/events=46/hash=1273824688
+LOSS_FORCED consecutive_losses=2 lifecycle=retry hp=70
+PASS start mission 2 again after a loss
+REPLAY_M2_ATTEMPT2 enemy/actions=30/hp=0/events=46/hash=1586418064
+RETRY_SEED rng_seed=20261111 mission=2 attempt=2
+PASS BUG-003: mission-2 retry after a loss replays a different battle
+VERIFY FAIL (1)

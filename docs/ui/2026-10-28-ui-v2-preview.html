@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Tiny Legion — UI v2 Mockup</title>
+<style>
+  :root{
+    --bg:#090E14; --arena:#111C24; --panel:#182832; --border:#36505B;
+    --text:#EDF4F5; --muted:#93A5AA;
+    --cyan:#4FD1C5; --amber:#F2BE5C; --sky:#67B7E8; --coral:#E77C78;
+    --green:#70D69B; --red:#D95C65;
+    --r:10px; --r-sm:8px; --gap:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#05080B;color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+       padding:10px;font-size:14px;line-height:1.45}
+  .wrap{width:1000px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tabs button{background:var(--panel);color:var(--muted);border:1px solid var(--border);
+    border-radius:999px;padding:7px 14px;font-size:12px;letter-spacing:.06em;cursor:pointer;font-weight:600}
+  .tabs button.on{background:var(--cyan);color:#06232a;border-color:var(--cyan)}
+  .viewport{width:960px;height:540px;overflow:hidden;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
+  .stage{width:1280px;height:720px;transform:scale(.75);transform-origin:top left;position:relative;
+    background:
+      radial-gradient(900px 420px at 18% -10%, rgba(79,209,197,.10), transparent 70%),
+      radial-gradient(700px 380px at 92% 110%, rgba(103,183,232,.08), transparent 70%),
+      var(--bg);
+    overflow:hidden}
+  .stage:before{content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(54,80,91,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(54,80,91,.22) 1px,transparent 1px);
+    background-size:40px 40px;opacity:.35;pointer-events:none}
+  .screen{position:absolute;inset:0;padding:24px 32px 20px;display:none;flex-direction:column}
+  .screen.on{display:flex}
+
+  /* ---------- shared ---------- */
+  .hud{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;
+    background:rgba(24,40,50,.92);border:1px solid var(--border);font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .chip b{color:var(--text);font-weight:700}
+  .chip.cyan{border-color:rgba(79,209,197,.55);color:var(--cyan)}
+  .chip.amber{border-color:rgba(242,190,92,.5);color:var(--amber)}
+  .chip.green{border-color:rgba(112,214,155,.5);color:var(--green)}
+  .chip.coral{border-color:rgba(231,124,120,.5);color:var(--coral)}
+  .spacer{flex:1}
+  .h1{font-size:34px;font-weight:800;letter-spacing:.02em}
+  .h2{font-size:20px;font-weight:700;letter-spacing:.04em}
+  .sub{color:var(--muted);font-size:13px}
+  .panel{background:rgba(24,40,50,.96);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+  .panel.arena{background:linear-gradient(180deg,rgba(17,28,36,.98),rgba(9,14,20,.98))}
+  .btn{height:46px;padding:0 22px;border-radius:var(--r-sm);border:1px solid var(--border);
+    background:transparent;color:var(--text);font-size:14px;font-weight:700;letter-spacing:.08em;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+  .btn.primary{background:var(--cyan);color:#06232a;border-color:var(--cyan)}
+  .btn.amber{background:var(--amber);color:#2a1d05;border-color:var(--amber)}
+  .btn.ghost{color:var(--muted)}
+  .btn[disabled]{opacity:.55;color:var(--muted);border-color:var(--border);cursor:not-allowed}
+  .reason{font-size:10.5px;color:var(--coral);min-height:13px;letter-spacing:.04em}
+  .btn.sm{height:34px;font-size:12px;padding:0 14px}
+  .pips{display:flex;gap:5px;align-items:center}
+  .pip{width:12px;height:12px;border-radius:3px;border:1px solid var(--border);background:rgba(9,14,20,.6)}
+  .pip.win{background:var(--cyan);border-color:var(--cyan)}
+  .pip.win.coral{background:var(--coral);border-color:var(--coral)}
+
+  /* ---------- card ---------- */
+  .card{width:166px;border-radius:var(--r-sm);background:linear-gradient(180deg,#1b2c37,#15222b);
+    border:1px solid var(--border);padding:9px;display:flex;flex-direction:column;gap:6px;position:relative}
+  .card.sel{border:3px solid var(--cyan);box-shadow:0 0 0 3px rgba(79,209,197,.16),0 8px 24px rgba(0,0,0,.45);padding:7px}
+  .card.enemy{border-color:rgba(231,124,120,.75)}
+  .card.used{filter:grayscale(1) brightness(.55);opacity:.8}
+  .card.used:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:repeating-linear-gradient(45deg,rgba(9,14,20,.42) 0 7px,transparent 7px 14px)}
+  .card .top{display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .card .nm{font-size:13.5px;font-weight:800;letter-spacing:.02em}
+  .card .lv{font-size:10.5px;color:#06232a;background:var(--amber);border-radius:4px;padding:1px 5px;font-weight:800}
+  .art{height:86px;border-radius:6px;background:radial-gradient(60% 70% at 50% 40%,rgba(79,209,197,.14),rgba(9,14,20,.9));
+    border:1px solid rgba(54,80,91,.7);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .art.enemy{background:radial-gradient(60% 70% at 50% 40%,rgba(231,124,120,.16),rgba(9,14,20,.9))}
+  .type{font-size:10px;font-weight:800;letter-spacing:.14em;text-align:center;border-radius:4px;padding:2px 0}
+  .type.power{color:var(--coral);background:rgba(231,124,120,.12)}
+  .type.speed{color:var(--cyan);background:rgba(79,209,197,.12)}
+  .type.technique{color:var(--sky);background:rgba(103,183,232,.12)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .stats span{display:flex;justify-content:space-between}
+  .stats b{color:var(--text);font-weight:700}
+  .skill{font-size:11px;color:var(--amber);display:flex;align-items:center;gap:4px}
+  .skill i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(242,190,92,.7);color:var(--amber);
+    font-size:8px;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+  .pred{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-align:center;border-radius:4px;padding:2px 0}
+  .pred.adv{color:var(--green);background:rgba(112,214,155,.12)}
+  .pred.bal{color:var(--amber);background:rgba(242,190,92,.12)}
+  .pred.risk{color:var(--coral);background:rgba(231,124,120,.12)}
+  .card .top{display:flex;align-items:center;gap:6px}
+  .card .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .usedtag{position:absolute;inset:auto 0 42% 0;text-align:center;font-size:15px;font-weight:900;letter-spacing:.2em;color:var(--coral)}
+
+  /* mini card (deck lists) */
+  .mini{width:98px;border-radius:6px;background:linear-gradient(180deg,#1b2c37,#15222b);border:1px solid var(--border);
+    padding:6px;display:flex;flex-direction:column;gap:4px}
+  .mini .nm{font-size:11px;font-weight:700}
+  .mini .art{height:52px;border-radius:4px}
+  .mini .st{font-size:9.5px;color:var(--muted);display:flex;justify-content:space-between}
+  .mini.enemy{border-color:rgba(231,124,120,.6)}
+
+  /* ---------- menu ---------- */
+  .menu{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;flex:1}
+  .showcase{position:relative;border-radius:var(--r);border:1px solid var(--border);overflow:hidden;
+    background:radial-gradient(70% 80% at 30% 20%,rgba(79,209,197,.16),transparent 65%),linear-gradient(160deg,#122029,#0a1218)}
+  .showcase .brand{position:absolute;top:26px;left:28px}
+  .brand small{display:block;color:var(--cyan);font-size:12px;letter-spacing:.34em;font-weight:700;margin-bottom:8px}
+  .brand .t{font-size:52px;font-weight:900;letter-spacing:.04em;line-height:.94}
+  .brand .u{color:var(--cyan)}
+  .tagline{font-size:13px;color:var(--muted);margin-top:10px;max-width:330px}
+  .rowbots{position:absolute;bottom:0;left:0;right:0;height:250px;display:flex;align-items:flex-end;justify-content:space-around;padding:0 20px;z-index:2}
+  .showcase:after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;z-index:1;
+    background:linear-gradient(180deg,transparent,rgba(79,209,197,.13))}
+  .menuBtns{display:flex;flex-direction:column;gap:10px;justify-content:center}
+  .menuBtns .btn{height:52px;font-size:15px;justify-content:flex-start;padding-left:20px}
+  .menuBtns .btn span.k{color:var(--muted);font-size:11px;margin-left:auto;letter-spacing:.1em}
+  .lang{display:flex;gap:6px;margin-top:4px}
+  .lang .b{flex:1;height:40px;border-radius:8px;border:1px solid var(--border);background:rgba(9,14,20,.6);color:var(--muted);
+    font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:.1em}
+  .lang .b.on{background:rgba(79,209,197,.14);border-color:var(--cyan);color:var(--cyan)}
+  .savenote{font-size:11.5px;color:var(--muted);text-align:center;margin-top:6px}
+  .steps{position:absolute;left:28px;top:268px;display:flex;flex-direction:column;gap:10px;width:320px}
+  .steps div{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+  .steps b{width:24px;height:24px;border-radius:7px;background:rgba(79,209,197,.14);border:1px solid rgba(79,209,197,.4);
+    color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;flex:0 0 24px}
+  .tri{font-size:11px;letter-spacing:.08em;color:var(--muted);display:flex;flex-direction:column;gap:3px;text-align:center;margin-top:10px}
+  .tri span{color:var(--cyan);margin:0 6px;font-weight:800}
+  .vsbadge{width:54px;height:54px;border-radius:50%;border:1px solid var(--border);background:rgba(9,14,20,.92);
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;letter-spacing:.08em;color:var(--muted);margin:0 auto}
+  .tabs .hint{color:var(--muted);font-size:11.5px;align-self:center;margin-left:6px}
+
+  /* ---------- shop ---------- */
+  .offers{display:flex;gap:14px;align-items:flex-start;margin-top:6px}
+  .offer{display:flex;flex-direction:column;gap:8px;align-items:center}
+  .deckbar{margin-top:auto;display:flex;align-items:center;gap:14px;border-top:1px solid var(--border);padding-top:14px}
+  .slots{display:flex;gap:8px}
+  .slot{width:98px;height:128px;border-radius:6px;border:1px dashed rgba(54,80,91,.9);background:rgba(9,14,20,.5);
+    display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10.5px;letter-spacing:.1em}
+
+  /* ---------- briefing ---------- */
+  .brief{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:18px;flex:1;align-items:start}
+  .deckrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .missionbig{text-align:center;padding:8px 6px}
+  .missionbig .num{font-size:56px;font-weight:900;color:var(--cyan);line-height:1}
+  .missionbig .loc{font-size:19px;font-weight:800;margin-top:6px}
+  .vsbox{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0}
+  .vs{font-size:26px;font-weight:900;color:var(--muted);letter-spacing:.1em}
+
+  /* ---------- duel ---------- */
+  .arena{flex:1;display:grid;grid-template-columns:190px 1fr 190px;gap:18px;align-items:center;
+    border-radius:var(--r);border:1px solid var(--border);
+    background:linear-gradient(180deg,rgba(17,28,36,.9),rgba(9,14,20,.95));padding:14px 18px;position:relative}
+  .sideline{display:flex;flex-direction:column;gap:8px;align-items:center}
+  .sideline .lbl{font-size:10.5px;letter-spacing:.16em;color:var(--muted);font-weight:700}
+  .center{display:flex;align-items:center;justify-content:center;gap:26px}
+  .tray{margin-top:14px;display:flex;gap:12px;align-items:flex-end;justify-content:center}
+  .trayhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .momentum{display:inline-flex;align-items:center;gap:9px;height:34px;padding:0 12px;border-radius:999px;
+    border:1px solid rgba(242,190,92,.45);background:rgba(242,190,92,.08);color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:.06em}
+  .momentum .sw{width:34px;height:18px;border-radius:999px;background:rgba(255,255,255,.14);position:relative}
+  .momentum .sw:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted)}
+  .momentum.on{border-color:var(--amber);background:rgba(242,190,92,.2)}
+  .momentum.on .sw{background:var(--amber)}
+  .momentum.on .sw:after{left:18px;background:#2a1d05}
+
+  /* ---------- result ---------- */
+  .resultwrap{flex:1;display:flex;align-items:center;justify-content:center}
+  .resultbox{width:760px;border-radius:var(--r);border:1px solid var(--border);background:rgba(17,28,36,.98);padding:22px 24px}
+  .resulthead{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .scorecols{display:grid;grid-template-columns:1fr 92px 1fr;gap:14px;align-items:start}
+  .bd{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bd div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(54,80,91,.45)}
+  .bd div:last-child{border:0}
+  .bd b{color:var(--text)}
+  .bignum{font-size:38px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+  .reveal{display:flex;gap:6px;margin-top:14px}
+  .reveal span{flex:1;height:5px;border-radius:999px;background:rgba(79,209,197,.25)}
+  .reveal span.on{background:var(--cyan)}
+
+  /* ---------- reward / end ---------- */
+  .choices{display:flex;gap:14px;margin:16px 0}
+  .choice{flex:1;border-radius:var(--r-sm);border:1px solid var(--border);background:rgba(17,28,36,.92);padding:16px;cursor:pointer}
+  .choice:hover{border-color:var(--cyan)}
+  .choice .ic{font-size:22px;margin-bottom:8px}
+  .choice .t{font-weight:800;margin-bottom:4px}
+  .choice .d{font-size:12px;color:var(--muted)}
+  .cell{display:none;flex-direction:column;height:100%}
+  .cell.on{display:flex}
+  .endstats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  .endstats .k{font-size:11px;letter-spacing:.12em;color:var(--muted)}
+  .endstats .v{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+  .foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:12px;color:var(--muted);font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tabs" id="tabs"><span class="hint">pratinjau layar — bukan bagian dari UI game</span></div>
+  <div class="viewport"><div class="stage" id="stage">
+
+    <!-- ============ MENU ============ -->
+    <section class="screen on" data-screen="Menu">
+      <div class="menu">
+        <div class="showcase">
+          <div class="brand">
+            <small>TURNAMEN ROBOT KAMPUS</small>
+            <div class="t">TINY<br><span class="u">LEGION</span></div>
+            <div class="tagline">Susun lima robot, baca kartu lawan, menangkan lima misi kampus.</div>
+          </div>
+          <div class="steps">
+            <div><b>1</b> Susun deck lima robot</div>
+            <div><b>2</b> Baca kartu lawan, pilih counter</div>
+            <div><b>3</b> Menang 3 ronde, taklukkan 5 misi</div>
+          </div>
+          <div class="rowbots" id="menuBots"></div>
+        </div>
+        <div class="menuBtns">
+          <button class="btn primary">MAIN BARU <span class="k">ENTER</span></button>
+          <button class="btn">LANJUTKAN <span class="k">MISI 3 · FISIP</span></button>
+          <button class="btn">CARA MAIN <span class="k">?</span></button>
+          <div class="lang"><div class="b on">INDONESIA</div><div class="b">ENGLISH</div></div>
+          <button class="btn ghost" style="justify-content:center">KELUAR</button>
+          <div class="panel" style="margin-top:14px;padding:14px;text-align:left">
+            <div class="sub" style="letter-spacing:.14em;font-size:10.5px;color:var(--cyan);margin-bottom:6px">TIPS</div>
+            <div style="font-size:12.5px;color:var(--muted)">Kartu musuh selalu terbuka sebelum kamu memilih.
+            Baca tipe dan skill-nya, lalu pilih counter.</div>
+          </div>
+          <div class="savenote">Save tersimpan otomatis · v2.0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SHOP ============ -->
+    <section class="screen" data-screen="Toko">
+      <div class="hud">
+        <span class="chip cyan"><b>MISI 2</b>/5 · FISIP</span>
+        <span class="chip green">HP <b>85</b></span>
+        <span class="chip amber">KOIN <b>3</b></span>
+        <span class="chip">DECK <b>3</b>/5</span>
+        <span class="spacer"></span>
+        <span class="sub">Pilih kartu, lalu susun deck lima robot</span>
+      </div>
+      <div class="h2">TOKO ROBOT</div>
+      <div class="sub" style="margin-bottom:4px">Kartu yang sama tiga kali naik level (stat ×1,5)</div>
+      <div class="offers" id="offers"></div>
+      <div class="deckbar">
+        <div>
+          <div class="sub" style="margin-bottom:6px;letter-spacing:.1em">DECK KAMU · 3/5</div>
+          <div class="slots" id="deckSlots"></div>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn sm">REROLL · 1 KOIN</button>
+        <div style="text-align:right">
+          <div class="sub" style="margin-bottom:6px">Butuh 5 kartu untuk mulai</div>
+          <button class="btn primary" disabled>MULAI MISI</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BRIEFING ============ -->
+    <section class="screen" data-screen="Briefing">
+      <div class="hud">
+        <span class="chip cyan"><b>MISI 3</b>/5</span>
+        <span class="chip green">HP <b>85</b></span>
+        <span class="chip amber">KOIN <b>8</b></span>
+        <span class="spacer"></span>
+        <button class="btn sm ghost">KEMBALI</button>
+      </div>
+      <div class="brief">
+        <div class="panel">
+          <div class="sub" style="letter-spacing:.12em">DECK LAWAN</div>
+          <div class="deckrow" id="enemyDeck"></div>
+          <div class="sub" style="margin-top:10px">Gaya: kecepatan &amp; initiative</div>
+        </div>
+        <div class="missionbig">
+          <div class="num">03</div>
+          <div class="loc">STUDI ISLAM</div>
+          <div class="sub" style="margin-top:6px">Best of five · pertama 3 poin menang</div>
+          <div class="vsbox">
+            <div><div class="bignum" style="color:var(--sky)">0</div><div class="sub">kamu</div></div>
+            <div class="vs">VS</div>
+            <div><div class="bignum" style="color:var(--coral)">0</div><div class="sub">lawan</div></div>
+          </div>
+          <div class="chip amber" style="justify-content:center">HADIAH: 6 KOIN + 1 PILIHAN</div>
+        </div>
+        <div class="panel">
+          <div class="sub" style="letter-spacing:.12em">DECK KAMU</div>
+          <div class="deckrow" id="playerDeck"></div>
+          <div class="sub" style="margin-top:10px">Tiap kartu hanya sekali per misi</div>
+        </div>
+      </div>
+      <div class="foot"><span class="spacer"></span><button class="btn primary" style="min-width:260px">SIAP BERTANDING</button></div>
+    </section>
+
+    <!-- ============ DUEL ============ -->
+    <section class="screen" data-screen="Duel">
+      <div class="hud">
+        <span class="chip cyan"><b>MISI 3</b> · STUDI ISLAM</span>
+        <span class="chip">KAMU <b>2</b>/3 <span class="pips"><i class="pip win"></i><i class="pip win"></i><i class="pip"></i></span></span>
+        <span class="chip">LAWAN <b>1</b>/3 <span class="pips"><i class="pip win coral"></i><i class="pip"></i><i class="pip"></i></span></span>
+        <span class="spacer"></span>
+        <span class="chip green">HP <b>85</b></span>
+        <span class="chip amber">KOIN <b>8</b></span>
+        <span class="chip">RONDE <b>3</b></span>
+      </div>
+      <div class="arena">
+        <div class="sideline">
+          <div class="lbl">KARTU MUSUH</div>
+          <div id="enemyDuelCard"></div>
+          <div class="chip coral" style="margin-top:2px">MILIK LAWAN</div>
+        </div>
+        <div class="center">
+          <div>
+            <div class="lbl" style="text-align:center;font-size:10.5px;letter-spacing:.16em;color:var(--muted);margin-bottom:6px">PILIHAN KAMU</div>
+            <div id="playerDuelCard"></div>
+            <div class="pred adv" style="width:166px;margin-top:8px">↑ UNGGUL</div>
+          </div>
+          <div style="text-align:center">
+            <div class="vsbadge">VS</div>
+            <div class="tri">
+              <div>POWER<span>›</span>SPEED</div>
+              <div>SPEED<span>›</span>TECHNIQUE</div>
+              <div>TECHNIQUE<span>›</span>POWER</div>
+            </div>
+          </div>
+        </div>
+        <div class="sideline">
+          <div class="lbl">PREDIKSI</div>
+          <div class="panel" style="padding:12px;width:180px">
+            <div class="pred adv" style="margin-bottom:8px">↑ UNGGUL</div>
+            <div class="sub" style="font-size:11.5px">Sniper (Technique) melawan Titan (Power): tipe kamu menang.</div>
+            <div style="height:1px;background:rgba(54,80,91,.6);margin:9px 0"></div>
+            <div class="sub" style="font-size:11.5px">Sisa kartu: <b style="color:var(--text)">4</b> · Momentum: <b style="color:var(--amber)">1×</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="trayhead">
+        <span class="sub" style="letter-spacing:.1em">KARTU KAMU · KLIK UNTUK MEMILIH</span>
+        <span class="spacer"></span>
+        <span class="momentum on"><span class="sw"></span>MOMENTUM · PAKAI SEBELUM DUEL · +20%</span>
+        <button class="btn primary">MULAI DUEL</button>
+      </div>
+      <div class="tray" id="duelTray"></div>
+    </section>
+
+    <!-- ============ RESULT ============ -->
+    <section class="screen" data-screen="Hasil Ronde">
+      <div class="hud">
+        <span class="chip cyan"><b>MISI 3</b> · RONDE 3</span>
+        <span class="spacer"></span>
+        <span class="chip">KAMU <span class="pips"><i class="pip win"></i><i class="pip win"></i><i class="pip"></i></span></span>
+        <span class="chip">LAWAN <span class="pips"><i class="pip win coral"></i><i class="pip"></i><i class="pip"></i></span></span>
+      </div>
+      <div class="resultwrap">
+        <div class="resultbox">
+          <div class="resulthead">
+            <span class="chip cyan" style="height:26px">RONDE 3</span>
+            <div class="h2" style="color:var(--green)">KAMU MENANG</div>
+            <span class="spacer"></span>
+            <span class="sub">Klik untuk lewati animasi</span>
+          </div>
+          <div class="scorecols">
+            <div>
+              <div class="sub" style="letter-spacing:.12em;margin-bottom:6px">SNIPER · LV.2</div>
+              <div class="bignum" style="color:var(--green)">33,7</div>
+              <div class="bd" style="margin-top:10px">
+                <div><span>Base power</span><b>17,40</b></div>
+                <div><span>Level ×1,50</span><b>26,10</b></div>
+                <div><span>Tipe ×1,25</span><b>32,62</b></div>
+                <div><span>Momentum ×1,20</span><b>39,15</b></div>
+                <div><span>Variasi ×0,86</span><b>33,7</b></div>
+              </div>
+            </div>
+            <div style="text-align:center;padding-top:34px">
+              <div class="vs">VS</div>
+              <div class="sub" style="margin-top:10px">poin</div>
+              <div class="bignum" style="font-size:26px;color:var(--cyan)">2 – 1</div>
+            </div>
+            <div>
+              <div class="sub" style="letter-spacing:.12em;margin-bottom:6px">TITAN · LV.1 · LAWAN</div>
+              <div class="bignum" style="color:var(--coral)">27,3</div>
+              <div class="bd" style="margin-top:10px">
+                <div><span>Base power</span><b>28,15</b></div>
+                <div><span>Level ×1,00</span><b>28,15</b></div>
+                <div><span>Tipe ×0,75</span><b>21,11</b></div>
+                <div><span>Unbreakable: disadvantage diabaikan</span><b>28,15</b></div>
+                <div><span>Variasi ×0,97</span><b>27,3</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="reveal"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+          <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end">
+            <button class="btn" style="min-width:140px">LEWATI</button>
+            <button class="btn primary" style="min-width:180px">LANJUT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REWARD ============ -->
+    <section class="screen" data-screen="Hadiah">
+      <div class="hud">
+        <span class="chip green">MISI 2 SELESAI</span>
+        <span class="chip amber">+6 KOIN</span>
+        <span class="spacer"></span>
+        <span class="chip">SKOR <b>3 – 1</b></span>
+      </div>
+      <div class="h2" style="margin-top:8px">PILIH SATU HADIAH</div>
+      <div class="choices">
+        <div class="choice"><div class="ic">⬆</div><div class="t">Upgrade satu kartu</div><div class="d">Naikkan level 1 kartu pilihanmu (stat ×1,5)</div></div>
+        <div class="choice" style="border-color:var(--amber)"><div class="ic">🪙</div><div class="t">Tambah 4 koin</div><div class="d">Total koin jadi 12, bisa langsung beli kartu tier 2</div></div>
+        <div class="choice"><div class="ic">+</div><div class="t">Pulihkan 15 HP</div><div class="d">Markas kembali ke 100 HP</div></div>
+      </div>
+      <div class="panel" style="display:flex;align-items:center;gap:14px">
+        <span class="chip cyan">MISI 3 BERIKUTNYA</span>
+        <div><b>Studi Islam</b> <span class="sub">· HP tinggi &amp; pertahanan · level 1–2</span></div>
+        <span class="spacer"></span>
+        <button class="btn primary" style="min-width:200px">LANJUT KE MISI 3</button>
+      </div>
+      <div class="foot"><span>Kalau kalah: HP −15, dapat 3 koin bantuan, koleksi tidak hilang.</span></div>
+    </section>
+
+    <!-- ============ CHAMPION ============ -->
+    <section class="screen" data-screen="Champion">
+      <div class="resultwrap">
+        <div class="resultbox" style="width:820px;text-align:center">
+          <div style="font-size:11px;letter-spacing:.4em;color:var(--amber);font-weight:800">TURNAMEN SELESAI</div>
+          <div class="h1" style="font-size:44px;margin:10px 0 6px">JUARA KAMPUS</div>
+          <div class="sub">Lima misi tuntas. Tiny Legion berjaya di lapangan utama.</div>
+          <div class="endstats">
+            <div><div class="k">MISI</div><div class="v" style="color:var(--cyan)">5/5</div></div>
+            <div><div class="k">SISA HP</div><div class="v" style="color:var(--green)">70</div></div>
+            <div><div class="k">KOIN</div><div class="v" style="color:var(--amber)">14</div></div>
+            <div><div class="k">TOTAL RONDE</div><div class="v">19</div></div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:22px">
+            <button class="btn" style="min-width:160px">MENU</button>
+            <button class="btn primary" style="min-width:200px">MAIN LAGI</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GAME OVER ============ -->
+    <section class="screen" data-screen="Game Over">
+      <div class="resultwrap">
+        <div class="resultbox" style="width:700px;text-align:center">
+          <div style="font-size:11px;letter-spacing:.4em;color:var(--red);font-weight:800">HP MARKAS 0</div>
+          <div class="h1" style="font-size:38px;margin:10px 0 6px">TURNAMEN GAGAL</div>
+          <div class="sub">Sampai di misi 3. Koleksi dan upgrade tetap tersimpan untuk run berikutnya.</div>
+          <div class="endstats" style="grid-template-columns:repeat(3,1fr)">
+            <div><div class="k">MISI TERCAPAI</div><div class="v" style="color:var(--coral)">3</div></div>
+            <div><div class="k">RONDE DIMENANGKAN</div><div class="v" style="color:var(--cyan)">7</div></div>
+            <div><div class="k">KOIN TERKUMPUL</div><div class="v" style="color:var(--amber)">21</div></div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:22px">
+            <button class="btn" style="min-width:160px">MENU</button>
+            <button class="btn primary" style="min-width:200px">COBA LAGI</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div></div>
+</div>
+
+<script>
+/* ---------- data kartu (mengikuti CardData v2) ---------- */
+const CARDS = [
+  {id:"drone",name:"Drone",cost:1,hp:3,atk:1,init:6,range:1,type:"speed",skill:"Overclock",sk:"+Init"},
+  {id:"bot",name:"Bot",cost:2,hp:15,atk:2,init:3,range:1,type:"power",skill:"Bulwark",sk:"HP+30%"},
+  {id:"sniper",name:"Sniper",cost:2,hp:6,atk:4,init:5,range:3,type:"technique",skill:"Marksman",sk:"ATK+35%"},
+  {id:"blade",name:"Blade",cost:3,hp:5,atk:5,init:6,range:1,type:"speed",skill:"Cleave",sk:"×1,18"},
+  {id:"guard",name:"Guard",cost:4,hp:31,atk:3,init:2,range:1,type:"power",skill:"Fortress",sk:"cap lawan"},
+  {id:"artillery",name:"Artillery",cost:4,hp:7,atk:5,init:4,range:3,type:"technique",skill:"Barrage",sk:"+Range×2"},
+  {id:"titan",name:"Titan",cost:6,hp:35,atk:4,init:1,range:1,type:"power",skill:"Unbreakable",sk:"abaikan"},
+  {id:"bomber",name:"Bomber",cost:6,hp:10,atk:6,init:3,range:3,type:"technique",skill:"Demolition",sk:"HP−10%"}
+];
+const TYPECOL = {power:"#E77C78",speed:"#4FD1C5",technique:"#67B7E8"};
+
+/* ---------- art robot prosedural (SVG) ---------- */
+function robot(card, opts={}){
+  const c = TYPECOL[card.type] || "#93A5AA";
+  const enemy = !!opts.enemy;
+  const body = enemy ? "#2a1c22" : "#12242c";
+  const head = enemy ? "#3a2229" : "#17323d";
+  const eye = enemy ? "#E77C78" : c;
+  const tall = card.type === "power";
+  const slim = card.type === "speed";
+  const w = tall?34:(slim?22:27), h = tall?26:22;
+  const antenna = card.type==="technique"?`<line x1="50" y1="14" x2="50" y2="24" stroke="${c}" stroke-width="2"/><circle cx="50" cy="12" r="3" fill="${c}"/>`:"";
+  const arms = `<rect x="${50-w-8}" y="52" width="7" height="${tall?26:20}" rx="3" fill="${c}" opacity=".85"/>
+                <rect x="${50+w+1}" y="52" width="7" height="${tall?26:20}" rx="3" fill="${c}" opacity=".85"/>`;
+  const legs = `<rect x="${50-w/2-2}" y="82" width="8" height="20" rx="3" fill="${head}"/>
+                <rect x="${50+w/2-6}" y="82" width="8" height="20" rx="3" fill="${head}"/>`;
+  return `<svg viewBox="0 0 100 110" width="90" height="99">
+    ${antenna}
+    <rect x="${50-w}" y="24" width="${w*2}" height="${h}" rx="7" fill="${head}" stroke="${c}" stroke-opacity=".55"/>
+    <rect x="${50-w+5}" y="${24+h/2-5}" width="${(w-5)*2}" height="9" rx="4" fill="${eye}" opacity=".95"/>
+    <rect x="${50-w/2-3}" y="50" width="${w+6}" height="34" rx="8" fill="${body}" stroke="${c}" stroke-opacity=".5"/>
+    <rect x="${50-9}" y="60" width="18" height="7" rx="3" fill="${c}" opacity=".8"/>
+    ${arms}${legs}
+  </svg>`;
+}
+
+/* ---------- komponen kartu ---------- */
+function cardEl(card, opts={}){
+  const st = opts.state || "";
+  const pred = opts.pred;
+  const showPred = opts.showPred !== false;
+  const predMap = {adv:["adv","↑ UNGGUL"],bal:["bal","— SEIMBANG"],risk:["risk","! BERISIKO"]};
+  return `<div class="card ${st}">
+    ${opts.used?`<div class="usedtag">USED</div>`:""}
+    <div class="top"><div class="nm">${card.name}</div><div class="lv">LV.${opts.level||1}</div></div>
+    <div class="art ${opts.enemy?"enemy":""}">${robot(card,{enemy:opts.enemy})}</div>
+    <div class="type ${card.type}">${card.type.toUpperCase()}</div>
+    <div class="stats">
+      <span>HP <b>${card.hp}</b></span><span>ATK <b>${card.atk}</b></span>
+      <span>INIT <b>${card.init}</b></span><span>RANGE <b>${card.range}</b></span>
+    </div>
+    <div class="skill"><i>i</i>${card.skill}</div>
+    ${showPred && pred ? `<div class="pred ${predMap[pred][0]}">${predMap[pred][1]}</div>`:""}
+  </div>`;
+}
+function miniEl(card, opts={}){
+  return `<div class="mini ${opts.enemy?"enemy":""}">
+    <div class="nm">${card.name}</div>
+    <div class="art ${opts.enemy?"enemy":""}">${robot(card,{enemy:opts.enemy})}</div>
+    <div class="st"><span>HP ${card.hp}</span><span>ATK ${card.atk}</span></div>
+  </div>`;
+}
+
+/* ---------- isi layar ---------- */
+document.getElementById("menuBots").innerHTML =
+  [CARDS[6],CARDS[3],CARDS[0]].map((c,i)=>`<div style="transform:scale(${i===1?2.5:2.1});transform-origin:bottom center;margin-bottom:12px;opacity:${i===1?1:.92}">${robot(c,{enemy:i===2})}</div>`).join("");
+
+const SHOP_COINS = 3;   // satu sumber kebenaran: koin di HUD dan status tombol
+document.getElementById("offers").innerHTML =
+  [CARDS[1],CARDS[2],CARDS[4],CARDS[5],CARDS[3]].map((c)=>{
+    const affordable = c.cost <= SHOP_COINS;
+    return `<div class="offer">${cardEl(c,{showPred:false,level:1})}
+      <button class="btn sm primary" ${affordable?"":"disabled"}>BELI · ${c.cost} KOIN</button>
+      <span class="reason">${affordable?"":"koin kurang"}</span></div>`;
+  }).join("");
+
+document.getElementById("deckSlots").innerHTML =
+  [CARDS[0],CARDS[2],CARDS[3]].map(c=>miniEl(c)).join("") +
+  `<div class="slot">KOSONG</div><div class="slot">KOSONG</div>`;
+
+document.getElementById("enemyDeck").innerHTML =
+  [CARDS[1],CARDS[4],CARDS[1],CARDS[4],CARDS[2]].map(c=>miniEl(c,{enemy:true})).join("");
+
+document.getElementById("playerDeck").innerHTML =
+  [CARDS[0],CARDS[2],CARDS[3],CARDS[5],CARDS[6]].map(c=>miniEl(c)).join("");
+
+document.getElementById("enemyDuelCard").innerHTML = cardEl(CARDS[6],{enemy:true,level:1,showPred:false});
+document.getElementById("playerDuelCard").innerHTML = cardEl(CARDS[2],{state:"sel",level:2,showPred:false});
+
+document.getElementById("duelTray").innerHTML =
+  cardEl(CARDS[0],{used:true,level:1}) +
+  cardEl(CARDS[2],{state:"sel",level:2,pred:"adv"}) +
+  cardEl(CARDS[3],{level:1,pred:"risk"}) +
+  cardEl(CARDS[5],{level:1,pred:"bal"}) +
+  cardEl(CARDS[6],{level:1,pred:"adv"});
+
+/* ---------- tab ---------- */
+const tabs = document.getElementById("tabs");
+document.querySelectorAll(".screen").forEach((s,i)=>{
+  const b = document.createElement("button");
+  b.textContent = s.dataset.screen;
+  b.className = i===0 ? "on" : "";
+  b.onclick = ()=>{
+    document.querySelectorAll(".screen").forEach(x=>x.classList.remove("on"));
+    document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("on"));
+    s.classList.add("on"); b.classList.add("on");
+  };
+  tabs.appendChild(b);
+});
+</script>
+</body>
+</html>

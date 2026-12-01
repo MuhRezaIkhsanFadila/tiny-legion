@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Storyboard & Panduan Bermain — Tiny Legion</title>
+<style>
+@page{size:A4 landscape;margin:0}
+:root{--ink:#07131a;--panel:#0f2029;--line:#26414e;--text:#eef6f7;--dim:#9db3b6;--teal:#4fe3c1;--gold:#f3c96e;--coral:#ff8f7d;--blue:#67b7e8;--violet:#b06ae8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#05121a;color:var(--text);font-family:"Segoe UI",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:297mm;height:210mm;padding:11mm 13mm;position:relative;overflow:hidden;page-break-after:always;background:radial-gradient(120% 90% at 50% 0%,#12303c 0,#0a1a22 45%,#05121a 100%)}
+.page.light{background:#f7faf9;color:#14262e}
+.page:last-child{page-break-after:auto}
+.ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #2b4753;padding-bottom:2mm;margin-bottom:4mm}
+.ph .k{font-size:8pt;letter-spacing:.22em;color:var(--teal);font-weight:700}
+.page.light .ph{border-color:#c8d8d6}.page.light .ph .k{color:#0e7f6d}
+.ph .n{font-size:8pt;color:var(--dim)}
+h1{font-size:40pt;line-height:1.02;letter-spacing:-.02em;font-weight:800}
+h2{font-size:22pt;font-weight:800;letter-spacing:-.01em;margin-bottom:2mm}
+h3{font-size:12pt;font-weight:700}
+p,li{font-size:9.5pt;line-height:1.45}
+.muted{color:var(--dim)}.page.light .muted{color:#5b7378}
+.cover{display:flex;flex-direction:column;justify-content:space-between}
+.cover .brand{font-size:9pt;letter-spacing:.42em;color:var(--teal);font-weight:700}
+.cover h1 span{color:var(--teal)}
+.cover .sub{max-width:150mm;margin-top:5mm}
+.cover .meta{display:flex;gap:8mm;font-size:8.5pt;color:var(--dim);border-top:1px solid #2b4753;padding-top:3mm}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1mm 3mm;font-size:8pt;color:var(--dim);margin-right:2mm}
+.cols{display:grid;grid-template-columns:1.32fr .68fr;gap:9mm;height:calc(100% - 18mm)}
+.frame{border:1px solid #2f4f5c;border-radius:3mm;background:#08161d;overflow:hidden;position:relative;box-shadow:0 3mm 8mm #0006}
+.fbar{height:7mm;background:#0d222b;display:flex;align-items:center;gap:1.4mm;padding:0 3mm;border-bottom:1px solid #223a44}
+.dot{width:1.8mm;height:1.8mm;border-radius:50%;background:#37515c}
+.fbar .t{font-size:7pt;color:#7f979d;margin-left:2mm;letter-spacing:.08em}
+.viewport{padding:3.4mm;height:calc(100% - 7mm);position:relative;background:linear-gradient(160deg,#0b1b24,#07131a)}
+.notes ol{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:2.2mm;margin-top:1mm}
+.notes li{counter-increment:n;font-size:8.6pt;line-height:1.35;padding-left:7mm;position:relative;color:#d5e5e6}
+.notes li:before{content:counter(n);position:absolute;left:0;top:-.3mm;width:4.6mm;height:4.6mm;border-radius:50%;background:var(--gold);color:#0a1a22;font-size:7.6pt;font-weight:800;display:flex;align-items:center;justify-content:center}
+.notes .k{color:var(--teal);font-weight:700}
+.micro{margin-top:3mm;border-left:2px solid var(--teal);padding:2mm 0 2mm 3mm;font-size:8.4pt;color:#cfe0e1;background:#0c1e26}
+.flow{display:flex;align-items:center;gap:2mm;flex-wrap:wrap;margin-top:3mm}
+.step{border:1px solid #335764;border-radius:2mm;padding:2.4mm 3mm;background:#0c1f28;font-size:8.4pt}
+.step b{display:block;font-size:7pt;color:var(--teal);letter-spacing:.12em;margin-bottom:.8mm}
+.arrow{color:#4a7080;font-size:11pt}
+/* wireframe bits */
+.row{display:flex;gap:2mm}.grow{flex:1}
+.hud{display:flex;gap:2mm;font-size:6.6pt;color:#a8c0c2;border:1px solid #2b4753;border-radius:1.6mm;padding:1.4mm 2mm;background:#0a1b23}
+.hud b{color:var(--gold)}
+.ttl{font-size:11pt;font-weight:800;letter-spacing:.02em}
+.small{font-size:6.8pt;color:#8ea6a8}
+.card{border:1px solid #3a6570;border-radius:1.8mm;background:linear-gradient(165deg,#16303a,#0d2029);padding:1.8mm;font-size:6.6pt;position:relative}
+.card .nm{font-weight:800;font-size:7.6pt}
+.card .el{font-size:6pt;color:var(--teal);letter-spacing:.08em}
+.card .hpbar{height:1.2mm;background:#07141a;border-radius:2mm;margin:1.2mm 0;overflow:hidden}
+.card .hpbar i{display:block;height:100%;background:var(--teal)}
+.card.enemy .hpbar i{background:var(--coral)}
+.slot{border:1px dashed #3d6470;border-radius:1.8mm;height:21mm;background:#0a1a22;display:flex;align-items:center;justify-content:center;font-size:6.6pt;color:#7f979d}
+.slot.front{border-color:#4fe3c188;background:#0c232b}
+.rail{border:1px solid #2b4753;border-radius:2mm;background:#0b1e26;padding:2mm;font-size:6.8pt}
+.star{color:#ffd166;font-size:7pt;letter-spacing:-.5pt}
+.btn{border-radius:1.6mm;background:#1d5f58;border:1px solid var(--teal);color:#eafffb;font-size:6.8pt;font-weight:700;padding:1.6mm 2mm;text-align:center}
+.btn.ghost{background:#102a33;border-color:#3a6570;color:#cfe0e1;font-weight:600}
+.btn.off{background:#1a2a30;border-color:#37505a;color:#7d9599}
+.arena{position:relative;height:44mm;border:1px solid #2b4753;border-radius:2mm;background:linear-gradient(#0b2029 0 42%,#0f2831 43% 100%);overflow:hidden}
+.arena:before{content:"";position:absolute;inset:42% 0 0;background:repeating-linear-gradient(90deg,transparent 0 9mm,#2b475355 9.2mm 9.4mm),repeating-linear-gradient(0deg,transparent 0 4mm,#2b475344 4.2mm 4.4mm);transform:perspective(30mm) rotateX(56deg);transform-origin:top}
+.campus{position:absolute;font-size:5.8pt;color:#7fa5ad;letter-spacing:.1em;border:1px solid #2b4753;border-radius:1mm;padding:.6mm 1.2mm;background:#08161dcc}
+.campus.n{top:1.4mm;left:50%;transform:translateX(-50%)}.campus.e{right:1.4mm;top:38%}.campus.s{bottom:1.4mm;left:50%;transform:translateX(-50%)}.campus.w{left:1.4mm;top:38%}
+.tok{position:absolute;width:5mm;height:8mm;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 50% 25%,#e7fffb 0 12%,#38d6c0 14% 45%,#123844 47%);border:1px solid #4fe3c188}
+.tok.e{background:radial-gradient(circle at 50% 25%,#ffe4e2 0 12%,#e77c78 14% 45%,#47232a 47%);border-color:#e77c7888}
+.log{border:1px solid #2b4753;border-radius:1.6mm;background:#08161d;padding:1.6mm;font-size:6.2pt;color:#b9cdcf;line-height:1.5}
+.badge{display:inline-block;border:1px solid #3a6570;border-radius:99px;padding:.5mm 1.6mm;font-size:5.8pt;color:#b9cdcf;margin:.4mm .6mm 0 0}
+table{border-collapse:collapse;width:100%;font-size:8.4pt}
+th,td{border:1px solid #cddbd9;padding:1.6mm 2mm;text-align:left;vertical-align:top}
+th{background:#e8f1ef;font-weight:700}
+.page.light h2{color:#0d2b32}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+.box{border:1px solid #cddbd9;border-radius:2mm;padding:3mm;background:#fff}
+.box h3{margin-bottom:1.4mm;color:#0d4c46}
+.el8{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
+.el{border-radius:2mm;padding:2mm;font-size:7pt;border:1px solid #335764;background:#0b1e26}
+.el b{display:block;font-size:8pt;margin-bottom:.6mm}
+.shot{width:100%;border:1px solid #335764;border-radius:2mm;display:block}
+.cap{font-size:7.4pt;color:var(--dim);margin-top:1.6mm;font-style:italic}
+.kv{display:flex;gap:3mm;font-size:8pt;color:var(--dim);margin-top:2mm}
+.kv b{color:var(--text)}
+.page.light .kv,.page.light .kv b{color:#33484d}
+</style></head><body>
+
+<!-- 1 COVER -->
+<section class="page cover">
+  <div class="ph"><span class="k">TINY LEGION · DOKUMEN DESAIN</span><span class="n">Versi 1.0 · 4 November 2026</span></div>
+  <div>
+    <div class="brand">STORYBOARD ANTARMUKA &amp; PANDUAN BERMAIN</div>
+    <h1 style="margin-top:6mm">TINY <span>LEGION</span></h1>
+    <p class="sub muted">Game strategi kartu dengan pertarungan otomatis 5 lawan 5. Dokumen ini memuat urutan layar, alasan desain tiap layar, petunjuk di dalam permainan, dan panduan bermain untuk pemain baru.</p>
+    <div style="margin-top:6mm">
+      <span class="chip">Deck-building auto-battler</span><span class="chip">Godot 4.7.2</span><span class="chip">1280 × 720</span><span class="chip">Delapan hero elemental</span>
+    </div>
+  </div>
+  <div class="meta"><span><b>Kelompok</b> · M. Reza Ikhsan Fadila (2410010279), Dhea Novita Amelia Putri (2410010360), Dian Satya Permana (2410010365), Fahrizal Pratama (2410010545), Haura Nielta Azkiya (2410010181), M. Rizkon (2410010374)</span><span><b>Halaman</b> 1 / 16</span></div>
+</section>
+
+<!-- 2 ALUR -->
+<section class="page">
+  <div class="ph"><span class="k">ALUR PEMAIN</span><span class="n">2 / 16</span></div>
+  <h2>Perjalanan pemain dalam satu misi</h2>
+  <p class="muted" style="max-width:230mm">Setiap misi mengulang siklus yang sama. Pemain selalu melihat konsekuensi pilihan sebelum pertarungan dimulai, dan hasil baru terbuka setelah pertarungan selesai.</p>
+  <div class="flow">
+    <div class="step"><b>01</b>Menu utama</div><span class="arrow">→</span>
+    <div class="step"><b>02</b>Command Deck<br><span class="muted" style="font-size:7pt">beli · susun · jual</span></div><span class="arrow">→</span>
+    <div class="step"><b>03</b>Briefing<br><span class="muted" style="font-size:7pt">lawan &amp; hadiah</span></div><span class="arrow">→</span>
+    <div class="step"><b>04</b>Pertarungan 5v5<br><span class="muted" style="font-size:7pt">replay otomatis</span></div><span class="arrow">→</span>
+    <div class="step"><b>05</b>Hasil</div><span class="arrow">→</span>
+    <div class="step"><b>06</b>Hadiah</div><span class="arrow">→</span>
+    <div class="step"><b>07</b>Misi berikutnya</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm;margin-top:7mm">
+    <div class="box" style="background:#0c1f28;border-color:#2b4753"><h3 style="color:var(--teal)">Waktu berpikir</h3><p class="muted" style="font-size:8.4pt">Fase Command Deck tidak dibatasi waktu. Semua keputusan ekonomi dan posisi diambil di sini.</p></div>
+    <div class="box" style="background:#0c1f28;border-color:#2b4753"><h3 style="color:var(--teal)">Waktu menonton</h3><p class="muted" style="font-size:8.4pt">Pertarungan berjalan sendiri. Pemain boleh mempercepat, menjeda, atau melewati.</p></div>
+    <div class="box" style="background:#0c1f28;border-color:#2b4753"><h3 style="color:var(--teal)">Waktu belajar</h3><p class="muted" style="font-size:8.4pt">Layar hasil menjelaskan mengapa menang atau kalah lewat unit yang bertahan dan jumlah aksi.</p></div>
+  </div>
+  <div class="micro" style="margin-top:6mm"><b>Prinsip desain.</b> Satu layar = satu keputusan. Layar toko untuk memilih, briefing untuk mengantisipasi, arena untuk mengamati, hasil untuk mengambil hadiah. Tidak ada layar yang mencampur keputusan besar dengan hasil pertarungan.</div>
+</section>
+
+<!-- 3 MENU -->
+<section class="page">
+  <div class="ph"><span class="k">FRAME 01 · MENU UTAMA</span><span class="n">3 / 16</span></div>
+  <div class="cols">
+    <div class="frame"><div class="fbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">MENU UTAMA</span></div>
+      <div class="viewport" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3mm">
+        <div style="font-size:8pt;letter-spacing:.4em;color:var(--teal)">TACTICAL CARD ARENA</div>
+        <div style="font-size:34pt;font-weight:800;letter-spacing:.02em">TINY <span style="color:var(--teal)">LEGION</span></div>
+        <div class="small" style="max-width:95mm">Susun lima robot. Kuasai sinergi. Menangkan arena kampus.</div>
+        <div style="display:flex;flex-direction:column;gap:2.4mm;width:62mm;margin-top:4mm">
+          <div class="btn">MAIN BARU</div><div class="btn ghost">LANJUTKAN</div><div class="btn ghost">CARA BERMAIN</div>
+        </div>
+        <div class="small" style="margin-top:3mm">MISI 1 · HP MARKAS 100 · 8 KOIN</div>
+      </div></div>
+    <div class="notes"><h3>Catatan desain</h3>
+      <ol>
+        <li><span class="k">Judul menjadi fokus.</span> Nama game paling besar di layar; tidak ada elemen lain yang menyaingi.</li>
+        <li><span class="k">Tiga pilihan saja.</span> Main baru, lanjutkan, cara bermain. Tombol lanjutkan nonaktif bila belum ada simpanan.</li>
+        <li><span class="k">Status simpanan terlihat.</span> Pemain tahu misi, HP, dan koin sebelum melanjutkan.</li>
+        <li><span class="k">Cara bermain selalu tersedia.</span> Pemain baru tidak perlu keluar game untuk memahami aturan.</li>
+      </ol>
+      <div class="micro"><b>Mikroteks:</b> “Susun lima robot. Kuasai sinergi. Menangkan arena kampus.”<br><b>Transisi:</b> tombol utama langsung ke Command Deck dengan animasi naik 12 px.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 DECK -->
+<section class="page">
+  <div class="ph"><span class="k">FRAME 02 · COMMAND DECK</span><span class="n">4 / 16</span></div>
+  <div class="cols">
+    <div class="frame"><div class="fbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">COMMAND DECK · MISI 1/5</span></div>
+      <div class="viewport">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:2mm">
+          <div class="ttl">SIAPKAN LEGION</div>
+          <div class="hud">MISI <b>1/5</b> · HP <b>100</b> · UNIT <b>5/5</b> · KOIN <b>8</b></div>
+        </div>
+        <div class="row" style="align-items:flex-start">
+          <div class="grow" style="border:1px solid #2b4753;border-radius:2mm;padding:2mm;background:#0a1c24">
+            <div class="small" style="color:var(--gold);letter-spacing:.1em">FORMASI TEMPUR · 2 DEPAN · 3 BELAKANG</div>
+            <div class="row" style="margin-top:2mm;justify-content:center">
+              <div class="card" style="width:30mm"><div class="nm">Bot <span class="star">★</span></div><div class="el">TANAH · DEPAN</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 134 · ATK 10</div><div style="color:var(--gold);font-size:6pt">BULWARK</div></div>
+              <div class="card" style="width:30mm"><div class="nm">Guard <span class="star">★</span></div><div class="el">LOGAM · DEPAN</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 242 · ATK 13</div><div style="color:var(--gold);font-size:6pt">FORTRESS</div></div>
+            </div>
+            <div class="row" style="margin-top:2mm;justify-content:center">
+              <div class="card" style="width:30mm"><div class="nm">Drone <span class="star">★</span></div><div class="el">UDARA · BELAKANG</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 54 · ATK 7</div></div>
+              <div class="card" style="width:30mm"><div class="nm">Sniper <span class="star">★</span></div><div class="el">PETIR · BELAKANG</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 74 · ATK 16</div></div>
+              <div class="card" style="width:30mm"><div class="nm">Blade <span class="star">★</span></div><div class="el">CAHAYA · BELAKANG</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 67 · ATK 19</div></div>
+            </div>
+            <div class="small" style="margin-top:2mm;color:var(--dim)">CADANGAN · klik kartu untuk memilih, klik slot untuk menukar</div>
+          </div>
+          <div class="rail" style="width:56mm;margin-left:2mm">
+            <div class="small">DANA REKRUTMEN</div><div style="font-size:17pt;font-weight:800;color:var(--gold)">8 KOIN</div>
+            <div class="small" style="color:var(--teal);margin-top:2mm">SINERGI · HERO UNIK</div>
+            <div class="small">POWER 2/4 · HP +12%</div><div class="small">TECHNIQUE 1/4 · ATK +0%</div><div class="small">SPEED 2/4 · GAUGE +8</div>
+            <div class="row" style="margin-top:2.6mm;gap:1.2mm"><div class="btn ghost grow" style="font-size:6pt">JUAL</div><div class="btn ghost grow" style="font-size:6pt">BATAL</div></div>
+            <div class="btn" style="margin-top:2mm">MULAI MISI · 5v5</div>
+            <div class="small" style="text-align:center;color:var(--teal);margin-top:1mm">SIAP BERANGKAT</div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:2mm">
+          <div class="card grow" style="text-align:center"><div class="nm">Titan</div><div class="el">ES · POWER</div><div class="btn" style="margin-top:1mm">BELI · 6</div></div>
+          <div class="card grow" style="text-align:center"><div class="nm">Bot</div><div class="el">TANAH · POWER</div><div class="btn" style="margin-top:1mm">BELI · 2</div></div>
+          <div class="card grow" style="text-align:center"><div class="nm">Drone</div><div class="el">UDARA · SPEED</div><div class="btn" style="margin-top:1mm">BELI · 1</div></div>
+          <div class="card grow" style="text-align:center"><div class="nm">Artillery</div><div class="el">AIR · TECH</div><div class="btn" style="margin-top:1mm">BELI · 4</div></div>
+          <div class="card grow" style="text-align:center"><div class="nm">Blade</div><div class="el">CAHAYA · SPEED</div><div class="btn" style="margin-top:1mm">BELI · 3</div></div>
+        </div>
+      </div></div>
+    <div class="notes"><h3>Catatan desain</h3>
+      <ol>
+        <li><span class="k">HUD tetap di atas.</span> Misi, HP markas, jumlah unit, dan koin selalu terlihat tanpa berpindah layar.</li>
+        <li><span class="k">Papan formasi 2 + 3.</span> Dua slot depan lebih lebar dan bergaris tegas agar peran penahan damage terbaca.</li>
+        <li><span class="k">Rail kanan untuk angka.</span> Koin, sinergi, jual, batal, dan tombol mulai dikumpulkan di satu kolom.</li>
+        <li><span class="k">Tombol mulai punya alasan.</span> Bila unit belum lima, tombol mati dan alasan ditulis: “BUTUH n/5 UNIT DI FORMASI”.</li>
+        <li><span class="k">Rekrutmen di bawah.</span> Lima kartu sejajar dengan harga; kartu tak terjangkau memakai label “KOIN KURANG”, bukan tombol mati tanpa penjelasan.</li>
+      </ol>
+      <div class="micro"><b>Interaksi:</b> klik kartu → pilih; klik slot → tukar; klik beli → kartu masuk cadangan. Tidak ada hukuman waktu.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 MERGE -->
+<section class="page">
+  <div class="ph"><span class="k">FRAME 03 · BELI, SALINAN, DAN BINTANG</span><span class="n">5 / 16</span></div>
+  <div class="cols">
+    <div class="frame"><div class="fbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">REKRUTMEN · MERGE OTOMATIS</span></div>
+      <div class="viewport">
+        <div class="small" style="color:var(--gold);letter-spacing:.1em">TIGA SALINAN SAMA MENYATU OTOMATIS</div>
+        <div class="row" style="margin-top:3mm;align-items:flex-end">
+          <div class="card" style="width:34mm"><div class="nm">Blade <span class="star">★</span></div><div class="el">CAHAYA · SPEED</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 67 · ATK 19</div><div class="small" style="color:var(--dim)">salinan ke-1</div></div>
+          <div style="font-size:12pt;color:var(--dim);padding-bottom:8mm">+</div>
+          <div class="card" style="width:34mm"><div class="nm">Blade <span class="star">★</span></div><div class="el">CAHAYA · SPEED</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 67 · ATK 19</div><div class="small" style="color:var(--dim)">salinan ke-2</div></div>
+          <div style="font-size:12pt;color:var(--dim);padding-bottom:8mm">+</div>
+          <div class="card" style="width:34mm"><div class="nm">Blade <span class="star">★</span></div><div class="el">CAHAYA · SPEED</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 67 · ATK 19</div><div class="small" style="color:var(--dim)">salinan ke-3</div></div>
+          <div style="font-size:12pt;color:var(--teal);padding-bottom:8mm">→</div>
+          <div class="card" style="width:38mm;border-color:var(--gold);box-shadow:0 0 6mm #f3c96e44"><div class="nm">Blade <span class="star">★★</span></div><div class="el">CAHAYA · SPEED</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 94 · ATK 27</div><div class="small" style="color:var(--gold)">2 BINTANG · +40%</div></div>
+        </div>
+        <div class="log" style="margin-top:4mm">PEMBERITAHUAN · <b style="color:var(--gold)">BLADE NAIK ★★</b> · tiga salinan menyatu, statistik naik 40%. Sisa salinan lain tetap di cadangan.</div>
+        <div class="row" style="margin-top:3mm;gap:2mm">
+          <div class="card grow"><div class="small">HARGA JUAL</div><div class="nm">1★ · 3 koin</div></div>
+          <div class="card grow"><div class="small">HARGA JUAL</div><div class="nm">2★ · 9 koin</div></div>
+          <div class="card grow"><div class="small">HARGA JUAL</div><div class="nm">3★ · 27 koin</div></div>
+        </div>
+      </div></div>
+    <div class="notes"><h3>Catatan desain</h3>
+      <ol>
+        <li><span class="k">Merge tanpa dialog.</span> Tidak ada konfirmasi tambahan; hasil langsung muncul sebagai kartu baru dengan dua bintang.</li>
+        <li><span class="k">Umpan balik angka.</span> Pemain melihat HP dan ATK naik, bukan hanya bintang bertambah.</li>
+        <li><span class="k">Jual mengembalikan modal.</span> Nilai jual mengikuti bintang agar keputusan ekonomi tetap masuk akal.</li>
+        <li><span class="k">Satu jenis hero per baris.</span> Perbandingan salinan mudah karena kartu identik disandingkan.</li>
+      </ol>
+      <div class="micro"><b>Aturan:</b> tiga salinan dengan id dan bintang sama menyatu. Maksimal tiga bintang. Salinan hasil merge tetap bisa dipakai di formasi.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 BRIEFING -->
+<section class="page">
+  <div class="ph"><span class="k">FRAME 04 · BRIEFING LAWAN</span><span class="n">6 / 16</span></div>
+  <div class="cols">
+    <div class="frame"><div class="fbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">BRIEFING · MISI 1 · ORIENTATION CIRCUIT</span></div>
+      <div class="viewport">
+        <div class="row" style="justify-content:space-between;align-items:baseline">
+          <div class="ttl">ORIENTATION CIRCUIT</div><div class="hud">HADIAH <b>6 KOIN</b> · PILIH 1</div>
+        </div>
+        <div class="small" style="color:var(--coral);letter-spacing:.1em;margin-top:1mm">TIM LAWAN · 5 UNIT</div>
+        <div class="row" style="margin-top:2mm">
+          <div class="card enemy grow"><div class="nm">Bot</div><div class="el">TANAH</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 120</div></div>
+          <div class="card enemy grow"><div class="nm">Blade</div><div class="el">CAHAYA</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 67</div></div>
+          <div class="card enemy grow"><div class="nm">Sniper</div><div class="el">PETIR</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 74</div></div>
+          <div class="card enemy grow"><div class="nm">Drone</div><div class="el">UDARA</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 54</div></div>
+          <div class="card enemy grow"><div class="nm">Guard</div><div class="el">LOGAM</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">HP 216</div></div>
+        </div>
+        <div class="small" style="color:var(--teal);letter-spacing:.1em;margin-top:4mm">TIM KAMU · 5 UNIT</div>
+        <div class="row" style="margin-top:2mm">
+          <div class="card grow"><div class="nm">Bot ★</div><div class="el">TANAH · DEPAN</div><div class="hpbar"><i style="width:100%"></i></div></div>
+          <div class="card grow"><div class="nm">Guard ★</div><div class="el">LOGAM · DEPAN</div><div class="hpbar"><i style="width:100%"></i></div></div>
+          <div class="card grow"><div class="nm">Drone ★</div><div class="el">UDARA · BELAKANG</div><div class="hpbar"><i style="width:100%"></i></div></div>
+          <div class="card grow"><div class="nm">Sniper ★</div><div class="el">PETIR · BELAKANG</div><div class="hpbar"><i style="width:100%"></i></div></div>
+          <div class="card grow"><div class="nm">Blade ★</div><div class="el">CAHAYA · BELAKANG</div><div class="hpbar"><i style="width:100%"></i></div></div>
+        </div>
+        <div class="row" style="margin-top:4mm;gap:2mm;align-items:center">
+          <div class="small grow">BANDINGKAN ELEMEN · POWER 2 · SPEED 2 · TECHNIQUE 1</div>
+          <div class="btn" style="width:46mm">SIAP BERTANDING</div>
+        </div>
+      </div></div>
+    <div class="notes"><h3>Catatan desain</h3>
+      <ol>
+        <li><span class="k">Lawan ditampilkan penuh.</span> Kelima kartu lawan terlihat sebelum bertarung, termasuk elemen dan HP.</li>
+        <li><span class="k">Dua baris terpisah.</span> Baris lawan di atas, baris pemain di bawah, sehingga perbandingan langsung terbaca.</li>
+        <li><span class="k">Hadiah diumumkan lebih dulu.</span> Pemain tahu imbalan sebelum menekan tombol siap.</li>
+        <li><span class="k">Satu tombol lanjut.</span> Tidak ada pilihan lain di layar ini agar tidak menunda pertarungan.</li>
+      </ol>
+      <div class="micro"><b>Mikroteks:</b> “Siap bertanding.” Tombol nonaktif bila formasi berubah menjadi kurang dari lima unit.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 BATTLE -->
+<section class="page">
+  <div class="ph"><span class="k">FRAME 05 · ARENA 5V5</span><span class="n">7 / 16</span></div>
+  <div class="cols">
+    <div class="frame"><div class="fbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">ARENA · 5V5 · REPLAY</span></div>
+      <div class="viewport">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div class="ttl" style="font-size:9pt">KONTAK DI GARIS DEPAN</div>
+          <div class="hud">AKSI <b>12/60</b> · <b style="color:var(--coral)">HASIL TERKUNCI</b></div>
+        </div>
+        <div class="row" style="margin-top:1.6mm">
+          <div class="card enemy grow" style="padding:1.2mm"><div class="nm" style="font-size:6.8pt">Blade ★</div><div class="hpbar" style="margin:.6mm 0"><i style="width:64%"></i></div></div>
+          <div class="card enemy grow" style="padding:1.2mm"><div class="nm" style="font-size:6.8pt">Guard ★</div><div class="hpbar" style="margin:.6mm 0"><i style="width:71%"></i></div></div>
+          <div class="card enemy grow" style="padding:1.2mm"><div class="nm" style="font-size:6.8pt">Sniper ★</div><div class="hpbar" style="margin:.6mm 0"><i style="width:88%"></i></div></div>
+          <div class="card enemy grow" style="padding:1.2mm"><div class="nm" style="font-size:6.8pt">Drone ★</div><div class="hpbar" style="margin:.6mm 0"><i style="width:12%"></i></div></div>
+          <div class="card enemy grow" style="padding:1.2mm;opacity:.45"><div class="nm" style="font-size:6.8pt">Bot ★</div><div class="hpbar" style="margin:.6mm 0"><i style="width:0"></i></div></div>
+        </div>
+        <div class="arena" style="margin-top:2mm">
+          <div class="campus n">KAMPUS 1</div><div class="campus e">KAMPUS 2</div><div class="campus s">KAMPUS 3</div><div class="campus w">KAMPUS 4</div>
+          <div class="tok e" style="left:38%;top:30%"></div><div class="tok e" style="left:52%;top:26%"></div><div class="tok e" style="left:66%;top:30%"></div>
+          <div class="tok e" style="left:44%;top:42%"></div>
+          <div class="tok" style="left:56%;top:42%"></div>
+          <div class="tok" style="left:34%;top:52%"></div><div class="tok" style="left:48%;top:56%"></div><div class="tok" style="left:62%;top:52%"></div>
+          <div class="tok" style="left:30%;top:64%"></div><div class="tok" style="left:44%;top:68%"></div>
+          <div style="position:absolute;left:46%;top:47%;width:16mm;height:.6mm;background:linear-gradient(90deg,transparent,var(--gold),transparent)"></div>
+          <div class="campus" style="left:50%;top:8%;transform:translateX(-50%);border-color:var(--gold);color:var(--gold)">CLEAVE</div>
+        </div>
+        <div class="row" style="margin-top:2mm">
+          <div class="log grow" style="font-size:6pt">Blade · CLEAVE → Bot −18<br>Guard · FORTRESS → Drone −9<br>Artillery · BARRAGE → Bot −16</div>
+          <div style="width:34mm;display:flex;flex-direction:column;gap:1.2mm">
+            <div class="btn" style="padding:1mm">PUTAR</div><div class="btn ghost" style="padding:1mm">LEWATI</div><div class="btn ghost" style="padding:1mm">1× 2× 4×</div>
+          </div>
+        </div>
+      </div></div>
+    <div class="notes"><h3>Catatan desain</h3>
+      <ol>
+        <li><span class="k">Hasil terkunci.</span> Label “HASIL TERKUNCI” bertahan sampai satu tim habis. Tidak ada angka pemenang di awal.</li>
+        <li><span class="k">Roster ganda.</span> Lima kartu di atas dan lima di bawah memberi HP serta energy per unit tanpa membuka layar lain.</li>
+        <li><span class="k">Empat kampus.</span> Latar memberi identitas arena, dengan kontras lebih rendah dari unit agar tidak mengganggu.</li>
+        <li><span class="k">Efek elemen di atas sprite.</span> Petir, air, angin, api, tanah, logam, es, dan cahaya memiliki bentuk berbeda.</li>
+        <li><span class="k">Kontrol playback.</span> Putar, lewati, dan kecepatan 1×/2×/4× agar pemain bisa mengatur tempo menonton.</li>
+      </ol>
+      <div class="micro"><b>Aturan:</b> pertarungan dihitung penuh oleh engine sebelum diputar. Urutan aksi memakai action gauge; target utama adalah baris depan.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 ELEMEN -->
+<section class="page">
+  <div class="ph"><span class="k">FRAME 06 · BAHASA VISUAL ELEMEN</span><span class="n">8 / 16</span></div>
+  <h2>Delapan hero, delapan bahasa efek</h2>
+  <p class="muted" style="max-width:235mm">Setiap hero memakai satu elemen. Elemen menentukan warna, bentuk efek, dan satu efek tambahan saat skill menyala. Tujuannya agar pemain mengenali skill tanpa membaca log.</p>
+  <div class="el8" style="margin-top:5mm">
+    <div class="el" style="border-color:#9fe8d8"><b style="color:#9fe8d8">UDARA · Drone</b>Pusaran dan garis angin. Gauge diri bertambah.</div>
+    <div class="el" style="border-color:#b08a5a"><b style="color:#d3a86b">TANAH · Bot</b>Pecahan batu dan retakan. Gauge lawan berkurang.</div>
+    <div class="el" style="border-color:#f3c96e"><b style="color:#f3c96e">PETIR · Sniper</b>Kilat bercabang, inti putih. Gauge lawan turun lebih besar.</div>
+    <div class="el" style="border-color:#ffe9b0"><b style="color:#ffe9b0">CAHAYA · Blade</b>Berkas lurus dan kilau. Serangan berikut menguat.</div>
+    <div class="el" style="border-color:#c9d6dd"><b style="color:#dbe6ec">LOGAM · Guard</b>Percikan dan pelat. Perisai tambahan.</div>
+    <div class="el" style="border-color:#67b7e8"><b style="color:#8ecdf5">AIR · Artillery</b>Cipratan dan riak. Serangan lawan melemah.</div>
+    <div class="el" style="border-color:#9fd8ff"><b style="color:#bfe6ff">ES · Titan</b>Kristal dan kabut. Gauge lawan turun paling besar.</div>
+    <div class="el" style="border-color:#e8895a"><b style="color:#f0a37a">API · Bomber</b>Lidah api dan bara. Burn bertahan lebih lama.</div>
+  </div>
+  <div class="grid2" style="margin-top:6mm">
+    <div class="box" style="background:#0c1f28;border-color:#2b4753"><h3 style="color:var(--teal)">Bentuk sebelum warna</h3><p class="muted" style="font-size:8.4pt">Setiap elemen punya siluet berbeda: kilat zig-zag, riak melingkar, pecahan bersudut. Pemain dengan penglihatan warna terbatas tetap dapat membedakan skill.</p></div>
+    <div class="box" style="background:#0c1f28;border-color:#2b4753"><h3 style="color:var(--teal)">Satu efek dominan</h3><p class="muted" style="font-size:8.4pt">Saat satu skill menyala, efek lama memudar menjadi satu bayangan redup. Arena tidak penuh efek yang saling menutupi.</p></div>
+  </div>
+</section>
+
+<!-- 9 RESULT -->
+<section class="page">
+  <div class="ph"><span class="k">FRAME 07 · HASIL</span><span class="n">9 / 16</span></div>
+  <div class="cols">
+    <div class="frame"><div class="fbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">HASIL PERTEMPURAN</span></div>
+      <div class="viewport">
+        <div class="row" style="justify-content:space-between;align-items:baseline">
+          <div class="ttl">HASIL PERTEMPURAN</div><div class="hud">MISI <b>1/5</b> · KOIN <b>7</b> · <b>38 AKSI</b></div>
+        </div>
+        <div style="font-size:14pt;font-weight:800;color:var(--teal);margin-top:2mm">LEGION BERTAHAN</div>
+        <div class="small">5 dari 5 unit selamat · HP markas tidak berkurang</div>
+        <div class="row" style="margin-top:3mm">
+          <div class="card grow"><div class="nm">Drone</div><div class="el">UDARA</div><div class="hpbar"><i style="width:54%"></i></div><div class="small">29/54</div></div>
+          <div class="card grow"><div class="nm">Bot</div><div class="el">TANAH</div><div class="hpbar"><i style="width:86%"></i></div><div class="small">115/134</div></div>
+          <div class="card grow"><div class="nm">Sniper</div><div class="el">PETIR</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">74/74</div></div>
+          <div class="card grow"><div class="nm">Guard</div><div class="el">LOGAM</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">242/242</div></div>
+          <div class="card grow"><div class="nm">Blade</div><div class="el">CAHAYA</div><div class="hpbar"><i style="width:100%"></i></div><div class="small">67/67</div></div>
+        </div>
+        <div class="small" style="color:var(--gold);letter-spacing:.1em;margin-top:4mm">HADIAH · PILIH SATU</div>
+        <div class="row" style="margin-top:1.6mm">
+          <div class="card grow" style="border-color:var(--gold)"><div class="nm">UPGRADE SATU KARTU</div><div class="small">Naikkan level hero pilihan.</div></div>
+          <div class="card grow"><div class="nm">+4 KOIN</div><div class="small">Tambahan dana rekrutmen.</div></div>
+          <div class="card grow"><div class="nm">+15 HP MARKAS</div><div class="small">Pulihkan ketahanan misi.</div></div>
+        </div>
+        <div class="row" style="justify-content:flex-end;margin-top:4mm"><div class="btn" style="width:44mm">PILIH HADIAH</div></div>
+      </div></div>
+    <div class="notes"><h3>Catatan desain</h3>
+      <ol>
+        <li><span class="k">Keputusan dulu, angka kemudian.</span> Judul hasil memberi tahu menang atau kalah sebelum statistik.</li>
+        <li><span class="k">Unit yang bertahan terlihat.</span> Pemain belajar hero mana yang bekerja, bukan hanya skor akhir.</li>
+        <li><span class="k">Hadiah langsung di layar.</span> Tiga pilihan dengan konsekuensi berbeda; tidak perlu menu tambahan.</li>
+        <li><span class="k">Jumlah aksi.</span> Angka ini membantu pemain menilai apakah pertarungan berlangsung lama atau singkat.</li>
+      </ol>
+      <div class="micro"><b>Jika kalah:</b> judul berubah menjadi “LEGION TUMBANG”, HP markas berkurang, dan tombol berubah menjadi “COBA LAGI”.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 TUTORIAL -->
+<section class="page">
+  <div class="ph"><span class="k">FRAME 08 · PETUNJUK DI DALAM PERMAINAN</span><span class="n">10 / 16</span></div>
+  <div class="cols">
+    <div class="frame"><div class="fbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">COACH MARK · LANGKAH 1 DARI 3</span></div>
+      <div class="viewport" style="position:relative">
+        <div style="opacity:.25">
+          <div class="ttl">SIAPKAN LEGION</div>
+          <div class="row" style="margin-top:2mm"><div class="slot front grow">SLOT DEPAN 1</div><div class="slot front grow">SLOT DEPAN 2</div><div class="slot grow">SLOT 3</div><div class="slot grow">SLOT 4</div><div class="slot grow">SLOT 5</div></div>
+          <div class="row" style="margin-top:3mm"><div class="card grow">KARTU</div><div class="card grow">KARTU</div><div class="card grow">KARTU</div></div>
+        </div>
+        <div style="position:absolute;inset:0;background:#04101a99"></div>
+        <div style="position:absolute;left:8mm;top:26mm;width:78mm;border:1px solid var(--teal);border-radius:2mm;background:#0c2830;box-shadow:0 0 8mm #4fe3c144;padding:3mm">
+          <div class="small" style="color:var(--teal);letter-spacing:.14em">PETUNJUK · 1/3</div>
+          <div style="font-size:11pt;font-weight:800;margin:1mm 0 1.6mm">Tempatkan lima unit</div>
+          <div class="small" style="color:#d5e5e6;line-height:1.5">Klik kartu di cadangan, lalu klik slot. Dua slot depan menahan serangan; tiga slot belakang menyerang.</div>
+          <div class="row" style="margin-top:2.4mm;gap:1.6mm"><div class="btn ghost grow" style="padding:1mm">LEWATI</div><div class="btn grow" style="padding:1mm">LANJUT</div></div>
+        </div>
+        <div style="position:absolute;left:10mm;top:33mm;width:2.6mm;height:2.6mm;border-radius:50%;background:var(--teal)"></div>
+      </div></div>
+    <div class="notes"><h3>Catatan desain</h3>
+      <ol>
+        <li><span class="k">Tiga langkah saja.</span> Formasi, sinergi, lalu pertarungan. Petunjuk tidak mengulang panduan lengkap.</li>
+        <li><span class="k">Sorotan pada elemen nyata.</span> Kartu dan slot tetap terlihat, hanya diredupkan, agar konteks tidak hilang.</li>
+        <li><span class="k">Bisa dilewati.</span> Pemain berpengalaman tidak dipaksa menonton; petunjuk bisa dibuka lagi dari menu Cara Bermain.</li>
+      </ol>
+      <div class="micro"><b>Teks langkah 2:</b> “Perhatikan sinergi. Dua hero POWER memberi HP +12%.”<br><b>Teks langkah 3:</b> “Tekan Mulai Misi. Pertarungan berjalan otomatis.”</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 SCREENSHOT DECK -->
+<section class="page">
+  <div class="ph"><span class="k">BUKTI IMPLEMENTASI · COMMAND DECK</span><span class="n">11 / 16</span></div>
+  <h2>Layar toko dan formasi pada build Godot</h2>
+  <p class="muted">Tangkapan layar dari prototipe, bukan mockup. Tampilan ini sudah memuat formasi, rekrutmen, dana, sinergi, dan tombol mulai misi.</p>
+  <img class="shot" src="C:/Users/User/AppData/Local/hermes/cache/scratch/tiny-legion-v3/deck.png" style="margin-top:4mm;height:118mm;object-fit:cover;object-position:top">
+  <div class="cap">Gambar 1. Command Deck: formasi 2 depan dan 3 belakang, rail dana, sinergi, serta lima kartu rekrutmen.</div>
+</section>
+
+<!-- 12 SCREENSHOT BATTLE -->
+<section class="page">
+  <div class="ph"><span class="k">BUKTI IMPLEMENTASI · ARENA</span><span class="n">12 / 16</span></div>
+  <h2>Pertarungan 5v5 dan hasil yang terkunci</h2>
+  <p class="muted">Sepuluh unit tampil bersama, HP dan energy berjalan, dan pemenang tidak diumumkan sebelum replay selesai.</p>
+  <img class="shot" src="C:/Users/User/AppData/Local/hermes/cache/scratch/tiny-legion-v3/battle.png" style="margin-top:4mm;height:118mm;object-fit:cover;object-position:top">
+  <div class="cap">Gambar 2. Arena dengan empat penanda kampus, skill Blade bertanda elemen cahaya, dan label “hasil terkunci”.</div>
+</section>
+
+<!-- 13 GUIDE 1 -->
+<section class="page light">
+  <div class="ph"><span class="k">PANDUAN BERMAIN · 1</span><span class="n">13 / 16</span></div>
+  <h2>Cara bermain Tiny Legion</h2>
+  <div class="grid2">
+    <div>
+      <h3>Tujuan</h3>
+      <p>Menjalani lima misi tanpa membuat HP markas habis. Setiap misi mempertemukan lima unitmu dengan lima unit lawan dalam pertarungan otomatis. Menang berarti lanjut ke misi berikutnya; kalah berarti HP markas berkurang dan misi yang sama diulang.</p>
+      <h3 style="margin-top:4mm">Kontrol</h3>
+      <table style="margin-top:2mm">
+        <tr><th style="width:38%">Aksi</th><th>Cara</th></tr>
+        <tr><td>Pilih kartu</td><td>Klik kartu di cadangan atau formasi</td></tr>
+        <tr><td>Tempatkan / tukar</td><td>Klik slot formasi</td></tr>
+        <tr><td>Beli unit</td><td>Klik tombol BELI pada kartu rekrutmen</td></tr>
+        <tr><td>Reroll toko</td><td>Klik REROLL (1 koin)</td></tr>
+        <tr><td>Jual unit</td><td>Pilih kartu, lalu klik JUAL</td></tr>
+        <tr><td>Mulai misi</td><td>Klik MULAI MISI saat lima unit siap</td></tr>
+        <tr><td>Atur pertarungan</td><td>PUTAR, LEWATI, atau ubah kecepatan</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Urutan satu misi</h3>
+      <ol style="margin:2mm 0 0 5mm">
+        <li style="margin-bottom:2mm"><b>Susun formasi.</b> Lima unit wajib terisi: dua depan, tiga belakang.</li>
+        <li style="margin-bottom:2mm"><b>Belanja.</b> Beli salinan hero; tiga salinan sama otomatis naik bintang.</li>
+        <li style="margin-bottom:2mm"><b>Baca briefing.</b> Lihat lima unit lawan, elemen, dan hadiah.</li>
+        <li style="margin-bottom:2mm"><b>Tonton pertarungan.</b> Skill menyala saat energy penuh. Pemenang baru muncul setelah satu tim habis.</li>
+        <li style="margin-bottom:2mm"><b>Ambil hadiah.</b> Pilih upgrade kartu, tambahan koin, atau pemulihan HP.</li>
+        <li><b>Lanjut.</b> Misi berikutnya lebih kuat; periksa formasi dan sinergi lagi.</li>
+      </ol>
+      <div class="box" style="margin-top:4mm;background:#edf5f2;border-color:#b9d3cd">
+        <h3>Aturan menang dan kalah</h3>
+        <p>Menang bila seluruh unit lawan KO. Kalah bila seluruh unitmu KO. Bila batas aksi tercapai, tim dengan persentase HP tersisa lebih tinggi menang; persentase sama dihitung seri dan diperlakukan sebagai kekalahan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 GUIDE 2 -->
+<section class="page light">
+  <div class="ph"><span class="k">PANDUAN BERMAIN · 2</span><span class="n">14 / 16</span></div>
+  <h2>Formasi, sinergi, dan bintang</h2>
+  <div class="grid2">
+    <div>
+      <h3>Peran posisi</h3>
+      <table style="margin-top:2mm">
+        <tr><th style="width:26%">Baris</th><th>Fungsi</th></tr>
+        <tr><td>Depan (2 slot)</td><td>Target utama serangan biasa. Cocok untuk hero HP besar seperti Guard, Bot, dan Titan.</td></tr>
+        <tr><td>Belakang (3 slot)</td><td>Terlindung selama baris depan masih hidup. Cocok untuk Sniper, Artillery, Drone, Bomber, dan Blade.</td></tr>
+      </table>
+      <h3 style="margin-top:4mm">Sinergi tipe</h3>
+      <table style="margin-top:2mm">
+        <tr><th>Tipe</th><th>2 hero unik</th><th>4 hero unik</th></tr>
+        <tr><td>POWER</td><td>HP +12%</td><td>HP +25%</td></tr>
+        <tr><td>TECHNIQUE</td><td>ATK +15%</td><td>ATK +30%</td></tr>
+        <tr><td>SPEED</td><td>Gauge per tick +8</td><td>Gauge per tick +16</td></tr>
+      </table>
+      <p class="muted" style="margin-top:2mm;font-size:8.2pt">Sinergi menghitung hero berbeda. Dua salinan hero yang sama hanya dihitung satu.</p>
+    </div>
+    <div>
+      <h3>Bintang dan merge</h3>
+      <table style="margin-top:2mm">
+        <tr><th>Bintang</th><th>Kebutuhan</th><th>Efek</th></tr>
+        <tr><td>★</td><td>1 salinan</td><td>Statistik dasar</td></tr>
+        <tr><td>★★</td><td>3 salinan ★</td><td>HP dan ATK +40%</td></tr>
+        <tr><td>★★★</td><td>3 salinan ★★</td><td>HP dan ATK +80%</td></tr>
+      </table>
+      <h3 style="margin-top:4mm">Ekonomi koin</h3>
+      <table style="margin-top:2mm">
+        <tr><th>Sumber / biaya</th><th>Nilai</th></tr>
+        <tr><td>Koin awal</td><td>8</td></tr>
+        <tr><td>Menang misi</td><td>+6 koin</td></tr>
+        <tr><td>Kalah misi</td><td>+3 koin</td></tr>
+        <tr><td>Reroll toko</td><td>−1 koin</td></tr>
+        <tr><td>Jual unit</td><td>biaya × 1 / 3 / 9 sesuai bintang</td></tr>
+      </table>
+      <h3 style="margin-top:4mm">Level kartu</h3>
+      <p>Upgrade menaikkan level kartu: level 2 ×1,25 dan level 3 ×1,5 terhadap statistik dasar. Upgrade dipilih dari hadiah setelah menang.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 15 GUIDE 3 -->
+<section class="page light">
+  <div class="ph"><span class="k">PANDUAN BERMAIN · 3</span><span class="n">15 / 16</span></div>
+  <h2>Pertarungan otomatis dan tips</h2>
+  <div class="grid2">
+    <div>
+      <h3>Apa yang terjadi di arena</h3>
+      <p>Setiap unit mengumpulkan action gauge dari nilai INIT. Unit yang mencapai 100 bertindak lebih dulu. Serangan biasa mengarah ke baris depan; bila baris depan habis, target berpindah ke belakang. Energy bertambah saat menyerang dan saat menerima damage; ketika penuh, skill otomatis menyala.</p>
+      <table style="margin-top:2mm">
+        <tr><th>Skill</th><th>Efek yang terlihat</th></tr>
+        <tr><td>Overclock</td><td>Dua serangan beruntun</td></tr>
+        <tr><td>Bulwark</td><td>Perisai menyerap damage</td></tr>
+        <tr><td>Marksman</td><td>Tembakan besar menembus perisai</td></tr>
+        <tr><td>Cleave</td><td>Tebasan dan bleed</td></tr>
+        <tr><td>Fortress</td><td>Damage masuk berkurang dan dipantulkan</td></tr>
+        <tr><td>Barrage</td><td>Tembakan tambahan ke unit lain</td></tr>
+        <tr><td>Unbreakable</td><td>Sembuh, bersihkan DOT, sekali bertahan</td></tr>
+        <tr><td>Demolition</td><td>Ledakan dan burn</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Tips pemain baru</h3>
+      <ol style="margin:2mm 0 0 5mm">
+        <li style="margin-bottom:2mm"><b>Isi dua slot depan lebih dulu.</b> Tanpa penahan, hero belakang cepat habis.</li>
+        <li style="margin-bottom:2mm"><b>Kejar satu sinergi.</b> Dua hero POWER berbeda mengaktifkan bonus HP; pilih kombinasi sesuai kebutuhan tim.</li>
+        <li style="margin-bottom:2mm"><b>Jangan beli semua.</b> Sisakan koin untuk reroll ketika toko tidak cocok.</li>
+        <li style="margin-bottom:2mm"><b>Manfaatkan merge.</b> Tiga salinan murah sering lebih kuat daripada satu hero mahal.</li>
+        <li style="margin-bottom:2mm"><b>Perhatikan elemen.</b> Petir, es, dan tanah memperlambat aksi lawan; air melemahkan serangan; logam menambah perisai.</li>
+        <li><b>Baca layar hasil.</b> Unit yang bertahan menunjukkan komposisi mana yang bekerja.</li>
+      </ol>
+      <div class="box" style="margin-top:4mm;background:#edf5f2;border-color:#b9d3cd">
+        <h3>Arti label di layar</h3>
+        <p><b>HASIL TERKUNCI</b> · pemenang belum ditampilkan.<br>
+        <b>SIAP BERANGKAT</b> · lima unit sudah terpasang.<br>
+        <b>BUTUH n/5 UNIT</b> · formasi belum lengkap.<br>
+        <b>KOIN KURANG</b> · harga kartu melebihi koin.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 PENUTUP -->
+<section class="page">
+  <div class="ph"><span class="k">CATATAN AKHIR</span><span class="n">16 / 16</span></div>
+  <h2>Status desain dan hal yang perlu dilengkapi</h2>
+  <div class="grid2" style="margin-top:3mm">
+    <div class="box" style="background:#0c1f28;border-color:#2b4753"><h3 style="color:var(--teal)">Sudah ada</h3><p class="muted" style="font-size:8.4pt">Alur menu, Command Deck, briefing, arena 5v5, hasil, dan hadiah. Delapan hero elemental, sinergi, merge bintang, replay pertarungan, dan penyimpanan progres.</p></div>
+    <div class="box" style="background:#0c1f28;border-color:#2b4753"><h3 style="color:var(--gold)">Belum selesai</h3><p class="muted" style="font-size:8.4pt">Grid 4×4 dan sistem wave belum diterapkan; formasi masih 2 depan dan 3 belakang. Beberapa label kecil serta penempatan bangunan kampus masih perlu dirapikan. Keseimbangan angka belum final.</p></div>
+  </div>
+  <div class="micro" style="margin-top:6mm"><b>Cara memakai dokumen ini.</b> Halaman 3–10 adalah storyboard untuk presentasi atau revisi desain. Halaman 11–12 adalah bukti implementasi. Halaman 13–15 dapat dibagikan langsung sebagai panduan pemain.</div>
+  <p class="muted" style="margin-top:5mm;font-size:8pt">Dokumen disusun untuk Kelompok Tiny Legion, Program Studi Teknik Informatika, Universitas Islam Kalimantan Muhammad Arsyad Al Banjari Banjarmasin. Nomor halaman pada PDF mengikuti urutan cetak.</p>
+</section>
+</body></html>

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tiny Legion — Map 1: Lapangan Basket Kampus</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #11151f;
+    --element: #1a202c;
+    --border: #2a3346;
+    --border-active: #8b5cf6;
+    --text: #dbe4f0;
+    --muted: #6b7688;
+    --violet: #8b5cf6;
+    --cyan: #22d3ee;
+    --pink: #f472b6;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  #app { width: 100%; max-width: 1000px; }
+
+  #topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  #topbar h1 { font-size: 20px; color: var(--violet); letter-spacing: .5px; }
+  .stat { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .stat .val { font-weight: 700; }
+  .hp-val { color: var(--green); }
+  .coin-val { color: var(--amber); }
+  .wave-val { color: var(--cyan); }
+  .badge { background: var(--element); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 13px; }
+  .phase-label { background: var(--violet); color: #0b0e14; font-weight: 700; border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+
+  #banner {
+    display: none;
+    text-align: center;
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: .5px;
+    margin-bottom: 12px;
+  }
+  #banner.player { display: block; background: #0f2e22; color: var(--green); border: 2px solid var(--green); }
+  #banner.enemy { display: block; background: #2e0f14; color: var(--red); border: 2px solid var(--red); }
+
+  #message {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    margin-bottom: 12px;
+    font-size: 15px;
+    color: var(--cyan);
+    min-height: 38px;
+  }
+
+  #legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  #legend span { display: inline-flex; align-items: center; gap: 5px; }
+  #legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+
+  #board {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 3px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .cell {
+    aspect-ratio: 1 / 1;
+    background: var(--element);
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    cursor: default;
+    transition: border-color .15s, box-shadow .15s;
+    padding: 2px;
+  }
+  .cell.floor { background: #151d2c; }
+  .cell.wall { border-color: transparent; cursor: default; }
+  .cell.wall.rektorat { background: #2a2338; }
+  .cell.wall.hukum { background: #1c2a38; }
+  .cell.wall.fti { background: #382324; }
+  .cell.selectable { cursor: pointer; }
+  .cell.selectable:hover { border-color: var(--cyan); box-shadow: 0 0 8px rgba(34,211,238,.35); }
+  .cell.targetable {
+    cursor: pointer;
+    border-color: var(--green);
+    box-shadow: 0 0 12px rgba(52,211,153,.85);
+    animation: pulse .7s ease-in-out infinite;
+  }
+  .cell.targetable:hover { box-shadow: 0 0 20px rgba(52,211,153,1); }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 5px rgba(52,211,153,.5); }
+    50% { box-shadow: 0 0 18px rgba(52,211,153,1); }
+  }
+
+  .unit {
+    width: 100%;
+    height: 100%;
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1px;
+    font-size: 8px;
+    line-height: 1.05;
+    border: 1px solid;
+    position: relative;
+  }
+  .unit.player { background: linear-gradient(160deg, #1e2a4a, #16203a); border-color: var(--blue); color: #e0e9ff; }
+  .unit.enemy { background: linear-gradient(160deg, #4a1e22, #3a1618); border-color: var(--red); color: #ffe0e0; }
+  .unit .u-name { font-weight: 700; font-size: 8px; text-align: center; }
+  .unit .u-lv { font-size: 7px; color: var(--amber); }
+  .unit .u-ability { font-size: 6px; padding: 0 2px; border-radius: 3px; background: rgba(0,0,0,.35); color: var(--pink); }
+  .unit .hp-bar { width: 100%; height: 3px; background: #000; border-radius: 2px; overflow: hidden; }
+  .unit .hp-bar > div { height: 100%; background: var(--green); transition: width .2s; }
+  .unit .u-stats { font-size: 6px; color: var(--muted); display: flex; gap: 3px; }
+  .unit.dead { opacity: .25; }
+  .unit.acting { box-shadow: 0 0 12px 4px rgba(251,191,36,.6); z-index: 2; }
+  .unit.hit { animation: hitflash .3s ease-out; }
+  .unit .emoji { font-size: 18px; line-height: 1; pointer-events: none; }
+  .unit.acting .emoji { animation: lunge .32s ease-out; }
+  @keyframes lunge {
+    0% { transform: translate(0,0) scale(1); }
+    40% { transform: translate(var(--lx,0),var(--ly,0)) scale(1.3); }
+    100% { transform: translate(0,0) scale(1); }
+  }
+  @keyframes hitflash {
+    0% { filter: brightness(2.4) saturate(.3); }
+    100% { filter: brightness(1); }
+  }
+  .dmg-float {
+    position: absolute; top: 1px; left: 0; right: 0;
+    text-align: center; font-weight: 900; font-size: 11px; color: var(--red);
+    text-shadow: 0 0 5px rgba(248,113,113,.8); pointer-events: none;
+    animation: floatup .7s ease-out forwards; z-index: 3;
+  }
+  @keyframes floatup {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-14px) scale(1.3); }
+  }
+  #fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  .proj { position: absolute; font-size: 16px; transform: translate(-50%,-50%); animation: fly .43s ease-out forwards; z-index: 6; }
+  @keyframes fly {
+    0% { transform: translate(0,0); opacity: 1; }
+    70% { opacity: 1; }
+    100% { transform: translate(var(--dx,0),var(--dy,0)); opacity: 0; }
+  }
+
+  #panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; min-height: 120px; }
+  #panel h2 { font-size: 15px; color: var(--violet); margin-bottom: 10px; }
+  .cards { display: flex; gap: 10px; flex-wrap: wrap; }
+  .card { width: 118px; background: var(--element); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+  .card .c-name { font-weight: 700; color: var(--text); }
+  .card .c-tier { color: var(--cyan); font-size: 10px; }
+  .card .c-stats { color: var(--muted); font-size: 10px; }
+  .card .c-cost { color: var(--amber); font-weight: 700; }
+  .card .c-ability { color: var(--pink); font-size: 10px; min-height: 12px; }
+  .card button { margin-top: auto; background: var(--violet); color: #0b0e14; border: none; border-radius: 6px; padding: 6px; font-weight: 700; cursor: pointer; font-size: 12px; }
+  .card button:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+  .card.sold { opacity: .35; pointer-events: none; }
+
+  .btn { background: var(--cyan); color: #0b0e14; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .btn.secondary { background: var(--element); color: var(--text); border: 1px solid var(--border); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+
+  .bench { display: flex; gap: 10px; flex-wrap: wrap; }
+  .bench .unit { width: 76px; height: 76px; cursor: pointer; }
+  .bench .unit.selected { border-color: var(--violet); box-shadow: 0 0 10px rgba(139,92,246,.5); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .result { font-size: 18px; font-weight: 700; }
+  .result.win { color: var(--green); }
+  .result.lose { color: var(--red); }
+  .over { color: var(--pink); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <h1>Tiny Legion</h1>
+    <div class="badge">🗺️ Map 1: Lapangan Kampus</div>
+    <div class="badge">Wave <span id="wave" class="wave-val val">1</span>/10</div>
+    <div class="stat">❤️ HP <span id="hp" class="val hp-val">100</span></div>
+    <div class="stat">🪙 Koin <span id="coins" class="val coin-val">5</span></div>
+    <span id="phase" class="phase-label">DRAFT</span>
+  </div>
+  <div id="banner"></div>
+  <div id="message">Halo! Beli kartu, susun pasukan di lapangan, lalu serang musuh. 👇</div>
+  <div id="legend">
+    <span><i style="background:#2a2338"></i>REKTORAT (Utara &amp; Selatan) · 3 Lt</span>
+    <span><i style="background:#1c2a38"></i>HUKUM (Barat) · 3 Lt</span>
+    <span><i style="background:#382324"></i>FTI (Timur) · 4 Lt</span>
+    <span><i style="background:#151d2c"></i>Lapangan (arena tarung)</span>
+  </div>
+  <div id="board"></div>
+  <div id="panel"></div>
+</div>
+
+<script>
+// ===== DATA KARTU =====
+const CARDS = [
+  { id:'mouse',  name:'Mouse',  emoji:'🐭', tier:1, cost:1, hp:3,  atk:1, init:7, range:1, ability:null },
+  { id:'dog',    name:'Dog',    emoji:'🐶', tier:1, cost:2, hp:8,  atk:2, init:3, range:1, ability:null },
+  { id:'owl',    name:'Owl',    emoji:'🦉', tier:1, cost:2, hp:4,  atk:3, init:5, range:3, ability:null },
+  { id:'tiger',  name:'Tiger',  emoji:'🐯', tier:2, cost:3, hp:6,  atk:5, init:6, range:1, ability:null },
+  { id:'turtle', name:'Turtle', emoji:'🐢', tier:2, cost:4, hp:14, atk:3, init:2, range:1, ability:'taunt' },
+  { id:'skunk',  name:'Skunk',  emoji:'🦨', tier:2, cost:4, hp:5,  atk:4, init:4, range:3, ability:'splash' },
+  { id:'bear',   name:'Bear',   emoji:'🐻', tier:3, cost:6, hp:25, atk:4, init:1, range:1, ability:'taunt' },
+  { id:'eagle',  name:'Eagle',  emoji:'🦅', tier:3, cost:6, hp:10, atk:6, init:3, range:3, ability:'splash' },
+];
+
+// ===== MAP 1: lapangan basket dikelilingi gedung =====
+const ROWS = 12, COLS = 16;
+const COURT = { x0: 2, y0: 2, x1: 13, y1: 9 };   // area tarung terbuka
+const PLAYER_X0 = 2, PLAYER_X1 = 7;              // zona penempatan player (barat)
+const ENEMY_X = 13;                              // kolom spawn musuh (timur)
+const MAX_ROUNDS = 200;
+
+function isWall(x, y) {
+  return x < COURT.x0 || x > COURT.x1 || y < COURT.y0 || y > COURT.y1;
+}
+function buildingAt(x, y) {
+  if (y < COURT.y0 || y > COURT.y1) return 'rektorat';
+  if (x < COURT.x0) return 'hukum';
+  if (x > COURT.x1) return 'fti';
+  return null;
+}
+
+// ===== STATE =====
+let uid = 0;
+let game = {
+  phase: 'DRAFT', wave: 1, hp: 100, coins: 5,
+  shop: [], bench: [], cells: [], selectedBench: null,
+  enemyUnits: [], winner: null, over: false, victory: false,
+  upgrading: false, armySnapshot: null, pendingReward: null,
+  projectiles: [], actingUnit: null, targetable: [], resolveTurn: null, turnSide: 'player',
+};
+
+function makeUnit(card, level, owner) {
+  const mult = level === 1 ? 1 : level === 2 ? 1.5 : 2;
+  return {
+    id: uid++, card, owner, level,
+    hp: Math.round(card.hp * mult), maxHp: Math.round(card.hp * mult),
+    atk: Math.round(card.atk * mult), init: card.init, range: card.range, ability: card.ability,
+    x: -1, y: -1, alive: true,
+  };
+}
+
+function initCells() {
+  game.cells = [];
+  for (let y = 0; y < ROWS; y++) { game.cells.push(new Array(COLS).fill(null)); }
+}
+
+// ===== SHOP =====
+function rollShop() {
+  const pool = [];
+  for (const c of CARDS) {
+    const w = c.tier === 1 ? 5 : c.tier === 2 ? 3 : 2;
+    for (let i = 0; i < w; i++) pool.push(c);
+  }
+  const shop = [];
+  for (let i = 0; i < 5; i++) shop.push(pool[Math.floor(Math.random() * pool.length)]);
+  game.shop = shop;
+}
+
+function buyCard(i) {
+  const card = game.shop[i];
+  if (!card) return;
+  if (game.coins < card.cost) { setMsg('Koin tidak cukup! 🪙'); return; }
+  game.coins -= card.cost;
+  game.bench.push(makeUnit(card, 1, 'player'));
+  game.shop[i] = null;
+  setMsg('Membeli ' + card.emoji + ' ' + card.name + '!');
+  render();
+}
+
+function reroll() {
+  if (game.coins < 1) { setMsg('Koin tidak cukup untuk reroll! 🪙'); return; }
+  game.coins -= 1;
+  rollShop();
+  setMsg('Toko di-acak ulang! 🔀');
+  render();
+}
+
+// ===== PLACEMENT =====
+function selectBench(idx) {
+  game.selectedBench = game.selectedBench === idx ? null : idx;
+  render();
+}
+
+function clickCell(x, y) {
+  if (game.phase === 'BATTLE' && game.actingUnit) {
+    const u = game.cells[y][x];
+    if (u && u.owner === 'enemy' && game.targetable.includes(u)) doPlayerAttack(u);
+    return;
+  }
+  if (game.phase !== 'PLACEMENT') return;
+  if (x < PLAYER_X0 || x > PLAYER_X1 || y < COURT.y0 || y > COURT.y1) return;
+  const existing = game.cells[y][x];
+  if (existing) {
+    game.cells[y][x] = null;
+    game.bench.push(existing);
+    setMsg(existing.card.name + ' dikembalikan ke bangku.');
+    render();
+    return;
+  }
+  if (game.selectedBench === null) { setMsg('Klik unit di bangku dulu! ☝️'); return; }
+  const unit = game.bench[game.selectedBench];
+  if (!unit) return;
+  game.bench.splice(game.selectedBench, 1);
+  unit.x = x; unit.y = y;
+  game.cells[y][x] = unit;
+  game.selectedBench = null;
+  setMsg(unit.card.emoji + ' ' + unit.card.name + ' ditempatkan! ✅');
+  render();
+}
+
+function autoPlace() {
+  for (let y = COURT.y0; y <= COURT.y1; y++) {
+    for (let x = PLAYER_X0; x <= PLAYER_X1; x++) {
+      if (game.bench.length === 0) break;
+      const unit = game.bench.shift();
+      unit.x = x; unit.y = y;
+      game.cells[y][x] = unit;
+    }
+  }
+  game.selectedBench = null;
+  setMsg('Pasukan disusun otomatis! ✨');
+  render();
+}
+
+// ===== BATTLE =====
+function makeEnemyWave() {
+  const w = game.wave;
+  let n, pool;
+  if (w <= 2) { n = 2; pool = CARDS.filter(c => c.tier === 1); }
+  else if (w <= 4) { n = 3; pool = CARDS.filter(c => c.tier <= 2); }
+  else if (w <= 6) { n = 4; pool = CARDS.filter(c => c.tier === 2); }
+  else if (w <= 9) { n = 5; pool = CARDS.filter(c => c.tier >= 2); }
+  else { n = 6; pool = CARDS.filter(c => c.tier === 3); }
+  const boss = w === 10;
+  const enemies = [];
+  for (let i = 0; i < n; i++) {
+    const card = pool[Math.floor(Math.random() * pool.length)];
+    const lvl = w >= 8 ? 2 : 1;
+    const e = makeUnit(card, lvl, 'enemy');
+    if (boss) { e.hp = Math.round(e.hp * 1.5); e.maxHp = e.hp; }
+    e.x = ENEMY_X;
+    e.y = COURT.y0 + i;
+    if (game.cells[e.y][e.x] == null) {
+      game.cells[e.y][e.x] = e;
+      enemies.push(e);
+    }
+  }
+  game.enemyUnits = enemies;
+}
+
+function allUnits() {
+  const list = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    if (game.cells[y][x]) list.push(game.cells[y][x]);
+  }
+  return list.filter(u => u.alive);
+}
+function dist(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+function enemiesOf(u) { return allUnits().filter(e => e.owner !== u.owner); }
+function tauntPriority(foes) {
+  const taunts = foes.filter(f => f.ability === 'taunt');
+  return taunts.length ? taunts : foes;
+}
+function nearest(list, from) {
+  let best = null, bd = Infinity;
+  for (const e of list) { const d = dist(from, e); if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+
+function hasLOS(a, b) {
+  let x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y;
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx - dy;
+  while (!(x0 === x1 && y0 === y1)) {
+    const e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; x0 += sx; }
+    if (e2 < dx) { err += dx; y0 += sy; }
+    if (x0 === x1 && y0 === y1) break;
+    if (isWall(x0, y0)) return false;
+  }
+  return true;
+}
+
+function attack(attacker, target) {
+  target.hp -= attacker.atk;
+  target.dmg = (target.dmg || 0) + attacker.atk;
+  target.hit = true;
+  attacker.acting = true;
+  attacker.lunge = { dx: Math.sign(target.x - attacker.x) * 4, dy: Math.sign(target.y - attacker.y) * 4 };
+  if (attacker.range > 1 || attacker.ability === 'splash') {
+    game.projectiles.push({ fx: attacker.x, fy: attacker.y, tx: target.x, ty: target.y, type: attacker.ability === 'splash' ? 'fire' : 'wind' });
+  }
+  if (attacker.ability === 'splash') {
+    for (const e of enemiesOf(attacker)) {
+      if (e !== target && dist(target, e) <= 1) {
+        const d = Math.round(attacker.atk * 0.5);
+        e.hp -= d; e.dmg = (e.dmg || 0) + d; e.hit = true;
+      }
+    }
+  }
+}
+
+function moveToward(u, target) {
+  const dx = target.x - u.x, dy = target.y - u.y;
+  let nx = u.x, ny = u.y;
+  if (Math.abs(dx) >= Math.abs(dy)) nx += Math.sign(dx); else ny += Math.sign(dy);
+  if (nx === u.x && ny === u.y) { if (dx !== 0) nx += Math.sign(dx); else if (dy !== 0) ny += Math.sign(dy); }
+  if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
+  if (isWall(nx, ny)) return;
+  if (game.cells[ny][nx] != null) return;
+  game.cells[u.y][u.x] = null;
+  u.x = nx; u.y = ny;
+  game.cells[ny][nx] = u;
+}
+
+function cleanupDead() {
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const u = game.cells[y][x];
+    if (u && u.hp <= 0) { u.alive = false; game.cells[y][x] = null; }
+  }
+}
+function battleOver() {
+  if (!allUnits().some(u => u.owner === 'player')) return 'enemy';
+  if (!allUnits().some(u => u.owner === 'enemy')) return 'player';
+  return null;
+}
+
+async function battleLoop() {
+  let round = 0;
+  while (true) {
+    round++;
+    const end = battleOver();
+    if (end) { finishBattle(end); return; }
+    if (round > MAX_ROUNDS) { finishBattle('draw'); return; }
+
+    const ordered = allUnits().slice().sort((a, b) => b.init - a.init);
+    for (const u of ordered) {
+      if (!u.alive || u.hp <= 0) continue;
+      if (battleOver()) break;
+      game.turnSide = u.owner;
+      if (u.owner === 'player') await playerTurn(u);
+      else await enemyTurn(u);
+      cleanupDead();
+      game.actingUnit = null;
+      game.targetable = [];
+      render();
+      await sleep(180);
+    }
+  }
+}
+
+function playerTurn(u) {
+  return new Promise(async (resolve) => {
+    if (!u.alive) return resolve();
+    const foes = enemiesOf(u);
+    if (!foes.length) return resolve();
+    const pool = tauntPriority(foes);
+    const inRange = pool.filter(f => dist(u, f) <= u.range && hasLOS(u, f));
+    if (inRange.length) {
+      game.actingUnit = u;
+      game.targetable = inRange;
+      game.resolveTurn = resolve;
+      game.turnSide = 'player';
+      setMsg('Giliranmu! 👉 Klik musuh yang menyala untuk diserang ' + u.card.emoji + ' ' + u.card.name + '.');
+      render();
+    } else {
+      game.actingUnit = u;
+      game.turnSide = 'player';
+      moveToward(u, nearest(pool, u));
+      setMsg(u.card.emoji + ' ' + u.card.name + ' maju mendekati musuh. 🚶');
+      render();
+      await sleep(450);
+      resolve();
+    }
+  });
+}
+
+function doPlayerAttack(target) {
+  const u = game.actingUnit;
+  if (!u) return;
+  attack(u, target);
+  setMsg(u.card.emoji + ' ' + u.card.name + ' menyerang ' + target.card.emoji + ' ' + target.card.name + '! 💥');
+  game.actingUnit = null;
+  game.targetable = [];
+  const resolve = game.resolveTurn;
+  game.resolveTurn = null;
+  render();
+  if (resolve) resolve();
+}
+
+async function enemyTurn(u) {
+  if (!u.alive) return;
+  const foes = enemiesOf(u);
+  if (!foes.length) return;
+  const pool = tauntPriority(foes);
+  const inRange = pool.filter(f => dist(u, f) <= u.range && hasLOS(u, f));
+  game.actingUnit = u;
+  setMsg('Musuh ' + u.card.emoji + ' ' + u.card.name + ' menyerang! 😠');
+  render();
+  await sleep(420);
+  if (inRange.length) attack(u, nearest(inRange, u));
+  else moveToward(u, nearest(pool, u));
+  render();
+  await sleep(420);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function finishBattle(winner) {
+  game.winner = winner;
+  restoreArmy();
+  game.phase = 'REWARD';
+  game.actingUnit = null;
+  game.targetable = [];
+  if (winner === 'player') {
+    game.coins = Math.min(20, game.coins + 8);
+    game.upgrading = false;
+    setMsg('MENANG! 🎉 +8 koin. Pilih unit untuk di-upgrade, atau skip.');
+  } else if (winner === 'enemy') {
+    game.hp -= 10;
+    game.coins = Math.min(20, game.coins + 4);
+    game.upgrading = true;
+    setMsg('Kalah. 💔 -10 HP, +4 koin.');
+    if (game.hp <= 0) { game.hp = 0; game.over = true; }
+  } else {
+    game.upgrading = true;
+    setMsg('Seri! 🤝 +4 koin.');
+    game.coins = Math.min(20, game.coins + 4);
+  }
+  render();
+}
+
+function upgradeUnit(unit) {
+  if (unit.level >= 3) { setMsg('Unit sudah level maksimal! 🏆'); return; }
+  unit.level += 1;
+  const mult = unit.level === 1 ? 1 : unit.level === 2 ? 1.5 : 2;
+  const oldMax = unit.maxHp;
+  unit.maxHp = Math.round(unit.card.hp * mult);
+  unit.atk = Math.round(unit.card.atk * mult);
+  unit.hp += (unit.maxHp - oldMax);
+  game.upgrading = true;
+  setMsg(unit.card.name + ' naik ke level ' + unit.level + '! ⬆️');
+  render();
+}
+
+function nextWave() {
+  if (game.over) { restart(); return; }
+  if (game.wave >= 10) { game.victory = true; game.phase = 'REWARD'; setMsg('KAMU MENANG! 👑 Semua 10 wave selesai.'); render(); return; }
+  game.wave += 1;
+  startDraft();
+}
+
+function startDraft() {
+  game.phase = 'DRAFT';
+  game.selectedBench = null;
+  game.upgrading = false;
+  rollShop();
+  setMsg('Wave ' + game.wave + ' — beli kartu untuk memperkuat pasukanmu. 🛒');
+  render();
+}
+function endDraft() {
+  game.phase = 'PLACEMENT';
+  game.selectedBench = null;
+  setMsg('Taruh unit di lapangan (zona kiri). Klik unit di bangku, lalu klik kotak. 🧩');
+  render();
+}
+function startBattle() {
+  game.phase = 'BATTLE';
+  game.selectedBench = null;
+  game.armySnapshot = snapshotArmy();
+  makeEnemyWave();
+  setMsg('Wave ' + game.wave + ' — Bersiap...');
+  render();
+  setTimeout(() => { setMsg('Battle dimulai! ⚡'); battleLoop(); }, 1000);
+}
+function snapshotArmy() {
+  const board = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const u = game.cells[y][x];
+    if (u && u.owner === 'player') board.push({ u, x, y });
+  }
+  return board;
+}
+function restoreArmy() {
+  const snap = game.armySnapshot || [];
+  initCells();
+  for (const { u, x, y } of snap) {
+    u.x = x; u.y = y; u.hp = u.maxHp; u.alive = true;
+    game.cells[y][x] = u;
+  }
+}
+function restart() {
+  uid = 0;
+  game = {
+    phase: 'DRAFT', wave: 1, hp: 100, coins: 5, shop: [], bench: [], cells: [], selectedBench: null,
+    enemyUnits: [], winner: null, over: false, victory: false, upgrading: false,
+    armySnapshot: null, pendingReward: null, projectiles: [], actingUnit: null,
+    targetable: [], resolveTurn: null, turnSide: 'player',
+  };
+  initCells();
+  startDraft();
+}
+
+// ===== RENDER =====
+function setMsg(m) { document.getElementById('message').textContent = m; }
+
+function render() {
+  document.getElementById('wave').textContent = game.wave;
+  document.getElementById('hp').textContent = game.hp;
+  document.getElementById('coins').textContent = game.coins;
+  const phaseEl = document.getElementById('phase');
+  phaseEl.textContent = game.phase;
+  phaseEl.style.background = game.phase === 'BATTLE' ? '#f87171' : game.phase === 'REWARD' ? '#34d399' : '#8b5cf6';
+
+  const banner = document.getElementById('banner');
+  if (game.phase === 'BATTLE' && game.actingUnit) {
+    banner.className = game.actingUnit.owner;
+    banner.textContent = game.actingUnit.owner === 'player' ? '🌟 GILIRANMU! Klik musuh untuk menyerang.' : '💢 Musuh menyerang...';
+  } else {
+    banner.className = '';
+    banner.textContent = '';
+  }
+
+  renderBoard();
+  renderPanel();
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const cell = document.createElement('div');
+      if (isWall(x, y)) {
+        cell.className = 'cell wall ' + buildingAt(x, y);
+      } else {
+        cell.className = 'cell floor';
+        if (game.phase === 'PLACEMENT' && x >= PLAYER_X0 && x <= PLAYER_X1) cell.classList.add('selectable');
+      }
+      const u = game.cells[y] ? game.cells[y][x] : null;
+      if (u && u.owner === 'enemy' && game.targetable.includes(u)) cell.classList.add('targetable');
+      cell.dataset.x = x; cell.dataset.y = y;
+
+      if (u) {
+        const el = document.createElement('div');
+        let cls = 'unit ' + u.owner + (u.alive ? '' : ' dead');
+        if (u.hit) cls += ' hit';
+        if (u === game.actingUnit) cls += ' acting';
+        el.className = cls;
+        const hpPct = Math.max(0, u.hp / u.maxHp * 100);
+        const hpColor = hpPct > 50 ? '#34d399' : hpPct > 25 ? '#fbbf24' : '#f87171';
+        if (u.acting && u.lunge) { el.style.setProperty('--lx', u.lunge.dx + 'px'); el.style.setProperty('--ly', u.lunge.dy + 'px'); }
+        el.innerHTML =
+          '<div class="emoji">' + u.card.emoji + '</div>' +
+          '<div class="u-name">' + u.card.name + '</div>' +
+          '<div class="u-lv">Lv' + u.level + (u.ability ? ' <span class="u-ability">' + u.ability + '</span>' : '') + '</div>' +
+          '<div class="hp-bar"><div style="width:' + hpPct + '%;background:' + hpColor + '"></div></div>' +
+          '<div class="u-stats"><span>⚔️' + u.atk + '</span><span>⚡' + u.init + '</span></div>';
+        cell.appendChild(el);
+        if (u.dmg > 0) {
+          const d = document.createElement('div');
+          d.className = 'dmg-float';
+          d.textContent = '-' + u.dmg;
+          cell.appendChild(d);
+        }
+      }
+      cell.addEventListener('click', () => clickCell(x, y));
+      board.appendChild(cell);
+    }
+  }
+  const fx = document.createElement('div');
+  fx.id = 'fx-layer';
+  board.appendChild(fx);
+  for (const p of game.projectiles) {
+    const c = cellCenter(p.fx, p.fy);
+    const t = cellCenter(p.tx, p.ty);
+    const el = document.createElement('div');
+    el.className = 'proj';
+    el.textContent = p.type === 'fire' ? '🔥' : '💨';
+    el.style.left = c.x + 'px';
+    el.style.top = c.y + 'px';
+    el.style.setProperty('--dx', (t.x - c.x) + 'px');
+    el.style.setProperty('--dy', (t.y - c.y) + 'px');
+    fx.appendChild(el);
+  }
+}
+
+function cellCenter(x, y) {
+  const board = document.getElementById('board');
+  const r = board.getBoundingClientRect();
+  const pad = 10, gap = 3;
+  const cellW = (r.width - pad * 2 - gap * (COLS - 1)) / COLS;
+  const cellH = cellW;
+  return { x: pad + x * (cellW + gap) + cellW / 2, y: pad + y * (cellH + gap) + cellH / 2 };
+}
+
+function renderPanel() {
+  const panel = document.getElementById('panel');
+  panel.innerHTML = '';
+
+  if (game.phase === 'DRAFT') {
+    panel.innerHTML = '<h2>🛒 Toko — pilih kartu</h2><div class="cards"></div><div class="btn-row">' +
+      '<button class="btn secondary" onclick="reroll()">Reroll (1 koin)</button>' +
+      '<button class="btn" onclick="endDraft()">Selesai Belanja ✅</button></div>';
+    const cards = panel.querySelector('.cards');
+    game.shop.forEach((card, i) => {
+      const div = document.createElement('div');
+      div.className = 'card' + (card ? '' : ' sold');
+      if (card) {
+        div.innerHTML =
+          '<div class="c-tier">Tier ' + card.tier + '</div>' +
+          '<div class="c-name">' + card.emoji + ' ' + card.name + '</div>' +
+          '<div class="c-stats">HP ' + card.hp + ' | ATK ' + card.atk + '</div>' +
+          '<div class="c-stats">SPD ' + card.init + ' | Rng ' + card.range + '</div>' +
+          '<div class="c-ability">' + (card.ability ? card.ability : '') + '</div>' +
+          '<div class="c-cost">' + card.cost + ' koin</div>' +
+          '<button ' + (game.coins < card.cost ? 'disabled' : '') + ' onclick="buyCard(' + i + ')">Beli</button>';
+      } else {
+        div.innerHTML = '<div class="c-name" style="opacity:.5">Terjual</div>';
+      }
+      cards.appendChild(div);
+    });
+    return;
+  }
+
+  if (game.phase === 'PLACEMENT') {
+    panel.innerHTML = '<h2>🧩 Bangku — taruh ke lapangan</h2><div class="bench"></div>' +
+      '<div class="hint">Klik unit (pilih) lalu klik kotak di zona kiri lapangan. Klik unit di lapangan untuk mengembalikannya.</div>' +
+      '<div class="btn-row"><button class="btn secondary" onclick="autoPlace()">✨ Susun Otomatis</button>' +
+      '<button class="btn" onclick="startBattle()" ' + (boardPlayerCount() > 0 ? '' : 'disabled') + '>Mulai Battle ⚔️</button></div>';
+    const bench = panel.querySelector('.bench');
+    game.bench.forEach((u, i) => {
+      const el = document.createElement('div');
+      el.className = 'unit player' + (game.selectedBench === i ? ' selected' : '');
+      el.innerHTML =
+        '<div class="emoji">' + u.card.emoji + '</div>' +
+        '<div class="u-name">' + u.card.name + '</div>' +
+        '<div class="u-lv">Lv' + u.level + '</div>' +
+        '<div class="hp-bar"><div style="width:100%"></div></div>' +
+        '<div class="u-stats"><span>⚔️' + u.atk + '</span><span>⚡' + u.init + '</span></div>';
+      el.addEventListener('click', () => selectBench(i));
+      bench.appendChild(el);
+    });
+    return;
+  }
+
+  if (game.phase === 'BATTLE') {
+    panel.innerHTML = '<h2>⚔️ Battle berlangsung...</h2>' +
+      '<div class="hint">Saat giliranmu, klik musuh yang <b style="color:#34d399">menyala hijau</b> untuk menyerang.</div>';
+    return;
+  }
+
+  if (game.phase === 'REWARD') {
+    if (game.victory) {
+      panel.innerHTML = '<div class="result win">👑 KAMU MENANG!</div>' +
+        '<div class="hint">Kamu berhasil menaklukkan semua 10 wave!</div>' +
+        '<div class="btn-row"><button class="btn" onclick="restart()">Main Lagi 🔁</button></div>';
+      return;
+    }
+    const win = game.winner === 'player';
+    if (game.over) {
+      panel.innerHTML = '<div class="result over">💀 GAME OVER</div>' +
+        '<div class="hint">Kamu kalah di wave ' + game.wave + '. Nyawa habis.</div>' +
+        '<div class="btn-row"><button class="btn" onclick="restart()">Main Lagi 🔁</button></div>';
+      return;
+    }
+    let html = '<div class="result ' + (win ? 'win' : 'lose') + '">' + (win ? '🎉 MENANG!' : '💔 KALAH') + '</div>';
+    if (win && !game.upgrading) {
+      html += '<div class="hint">Pilih satu unit untuk di-upgrade (level up).</div>';
+      const units = allUnits().filter(u => u.owner === 'player').concat(game.bench);
+      if (units.length) {
+        html += '<div class="bench">';
+        units.forEach(u => {
+          html += '<div class="unit player" style="cursor:pointer" onclick="upgradeUnitId(' + u.id + ')">' +
+            '<div class="emoji" style="font-size:20px">' + u.card.emoji + '</div>' +
+            '<div class="u-name">' + u.card.name + '</div><div class="u-lv">Lv' + u.level + '</div></div>';
+        });
+        html += '</div>';
+      }
+      html += '<div class="btn-row"><button class="btn" onclick="skipUpgrade()">Skip Upgrade</button></div>';
+    } else {
+      html += '<div class="btn-row"><button class="btn" onclick="nextWave()">Lanjut ke Wave ' + (game.wave + 1) + ' ➡️</button></div>';
+    }
+    panel.innerHTML = html;
+    return;
+  }
+}
+
+function upgradeUnitId(id) {
+  const u = allUnits().find(x => x.id === id) || game.bench.find(x => x.id === id);
+  if (u) upgradeUnit(u);
+}
+function skipUpgrade() { game.upgrading = true; render(); }
+function boardPlayerCount() {
+  let c = 0;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const u = game.cells[y][x];
+    if (u && u.owner === 'player') c++;
+  }
+  return c;
+}
+
+// ===== START =====
+initCells();
+startDraft();
+</script>
+</body>
+</html>

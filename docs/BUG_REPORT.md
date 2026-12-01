@@ -1,5 +1,17 @@
 # Tiny Legion — Laporan Audit Bug
 
+## Status terkini (verifikasi 2026-11-11)
+
+Bagian lama di bawah adalah riwayat game grid/wave yang sudah dihapus pada 2026-10-28. Referensi grid 4x4, wave 1–10, placement, dan autoload lama tidak menggambarkan runtime 5v5 sekarang dan tidak boleh dipakai sebagai daftar kerja aktif.
+
+Suite penuh yang dijalankan pada tanggal ini: **194/194 lulus** pada 16 suite.
+
+| Sisa terbuka | Status saat ini |
+|---|---|
+| `help_buff` | Flag aktif setelah dua kekalahan beruntun, tetapi belum dipakai mekanik gameplay atau UI. |
+| Save | `SaveManager.save_run()` menulis langsung ke berkas tujuan; belum ada tulis sementara lalu rename atomik. |
+| Tes save korup | `test_corrupt_save_is_quarantined_not_crashing` lulus, tetapi Godot tetap mencetak `ERROR: Parse JSON failed. Error at line 0: Expected key` saat menguji JSON rusak. |
+
 Tanggal: 2026-10-14
 Lingkup: seluruh kode game (`main.gd`, `scripts/*.gd`) dan alur gameplay lengkap.
 Status: P0/P1 utama dan rendering kritis sudah diperbaiki pada 2026-10-14.
@@ -156,6 +168,119 @@ Setelah menang wave 1, layar reward menampilkan "WAVE 1 SELESAI" dan tombol LANJ
 10. **P2 #12** — panel stat header.
 
 ---
+
+## Audit v2 (2026-10-28) — Ekonomi Kartu
+
+Audit ulang terhadap mesin duel menemukan ekonomi terbalik: kartu tier 3 lebih
+lemah dari kartu tier 1.
+
+| Kartu | Cost | Skor netral v1 | Skor per koin | Menang |
+|---|---|---|---|---|
+| Drone | 1 | 22,05 | 22,05 | 5/7 |
+| Titan | 6 | 19,50 | 3,25 | 4/7 |
+| Bot | 2 | 12,89 | 6,45 | 0/7 |
+| Guard | 4 | 14,90 | 3,72 | 1/7 |
+| Blade | 3 | 25,32 | 8,44 | 6/7 |
+
+Status: FIXED pada 2026-10-28 (Tahap 1 spec v2).
+
+- Rumus baru: HP ×0,55, ATK ×1,8, Init ×0,9, Range ×0,8; disadvantage 0,75;
+  Cleave ×1,18; Barrage range ×2; Demolition ×1,15.
+- Stat 8 kartu disesuaikan; hasilnya kekuatan absolut naik mengikuti cost
+  (Drone 15,1 → Titan 28,1) dan efisiensi koin turun (15,05 → 4,00).
+- Tidak ada kartu di luar rentang 2–5 kemenangan; Bot 0/7 → 2/7, Guard 1/7 →
+  3/7, Blade 6/7 → 4/7.
+- Dikunci oleh `tests/test_balance.gd` (6 tes, termasuk kejujuran prediksi).
+- Suite: 66/66 lulus.
+
+Belum dikerjakan (Tahap 2–3): Momentum, 4 kartu baru, save/Continue,
+lokalisasi ID/EN, menu lengkap, penghapusan kode grid, build Windows.
+
+## Audit UI v2 + harness tes (2026-10-28)
+
+Ditemukan dari review mockup `docs/ui/2026-10-28-ui-v2-preview.html` dan kode toko
+di `main.gd`.
+
+| ID | Bug | Status |
+|---|---|---|
+| BUG-UI-01 | Badge harga di pojok kartu menimpa huruf pertama nama ("…ot" untuk Bot) dan duplikat dengan harga di tombol | FIXED — harga dihapus dari kartu, hanya di tombol |
+| BUG-UI-02 | Toko menampilkan kartu level 2 (seolah menjual kartu naik level) | FIXED — toko hanya level 1; level naik dari duplikat |
+| BUG-UI-03 | Tombol beli: kartu 4 koin mati sementara kartu 3 koin hidup, tanpa alasan | FIXED — `main.gd` menyetel `disabled = coins < cost`; mockup menampilkan alasan "koin kurang" |
+| BUG-UI-04 | Tooltip skill masih angka v1: Cleave +20%, Barrage Range ×3, Demolition +30% | FIXED — +18%, ×2, +15%; dikunci `test_skill_tooltips_match_engine_numbers` |
+| BUG-TEST-01 | Test runner menghitung PASS untuk fungsi tes yang berhenti karena error runtime sebelum assertion | FIXED — runner mencatat `assertions_run`; tes tanpa assertion otomatis FAIL |
+
+Bukti BUG-TEST-01: tes sementara dengan `10 / zero` sebelum assertion menghasilkan
+`FAIL _tmp_silent::test_errors_before_asserting: tidak ada assertion yang dijalankan`,
+lalu berkas sementaranya dihapus.
+
+Suite setelah perbaikan: 68/68 lulus (sebelumnya 66, dua tes baru).
+
+## Sesi UI v2 + rilis (2026-10-28, lanjutan)
+
+| ID | Bug / pekerjaan | Status |
+|---|---|---|
+| BUG-SHOP-01 | `_offer_for_card` memakai `mini(cost, 2)`: semua kartu dijual maksimal 2 koin sehingga Titan (6) seharga 2 | FIXED — harga = `cost` kartu; fixture tes diberi koin cukup |
+| BUG-SHOP-02 | Reroll bisa menawarkan kartu yang sama dua kali | FIXED — `_random_offer` menghindari duplikat bila katalog cukup |
+| BUG-UI-05 | Layout duel 720p: dua baris kartu 250 px membuat tombol bawah terpotong | FIXED — mode kompak `138×196` untuk kartu arena/tray/briefing |
+| BUG-UI-06 | Briefing memakai `scale` 0.62/0.78 yang tidak mengurangi ruang container | FIXED — diganti mode kompak |
+| FEAT-01 | Save/Continue belum ada | DONE — `scripts/save_manager.gd`, autosave toko/sebelum misi/setelah hadiah, Continue di menu |
+| FEAT-02 | UI masih tombol teks polos | DONE — komponen kartu v2, HUD chip, toko berbentuk kartu, duel 3 kolom, hasil 2 kolom |
+| CLEAN-01 | 8 berkas kode grid + 2 tes lama tidak terpakai | DONE — dihapus; `hero_art.gd` dipertahankan |
+
+Verifikasi akhir: **73/73 tes lulus**, boot tanpa `SCRIPT ERROR`, dan lima
+screenshot layar (toko, toko penuh, briefing, duel, hasil) diperiksa visual.
+
+Sisa pekerjaan tim: `docs/HANDOFF-SISA.md` (Momentum, 4 kartu baru, lokalisasi
+ID/EN + Cara Main, build Windows) — sekitar 15–20% total.
+
+## Sesi uji-main mandiri (2026-10-28, lanjutan)
+
+Diuji dengan playthrough otomatis: setiap layar dikunjungi, screenshot disimpan,
+dan semua `Control` diperiksa terhadap batas viewport 1280x720.
+
+| ID | Bug | Status |
+|---|---|---|
+| BUG-LAYOUT-01 | Briefing menaruh dua deck (5+5 kartu kompak) berdampingan: lebar >1400 px, kartu terpotong dan tombol SIAP BERTANDING terdorong keluar layar | FIXED — dua baris terpisah dengan kartu mini 104x150 |
+| BUG-LAYOUT-02 | Layar duel butuh 732 px di viewport 720 px; bagian bawah terpotong 12 px | FIXED — kartu kompak 138x182, margin 12 px, jarak body 6 px |
+| BUG-LAYOUT-03 | `scale` dipakai untuk mengecilkan kartu di briefing (tidak mengurangi ruang container) | FIXED — mode `mini` di `CardDuelView` |
+| BUG-SAVE-01 | Tes menulis dan MENGHAPUS save pemain sungguhan (pernah menghapus progres pemain) | FIXED — `main.gd` punya `save_path`; tes memakai `user://tests/*` |
+| BUG-SAVE-02 | `OS.has_feature("headless")` bernilai **false** di Godot 4.7 walau `--headless`, jadi pengalihan save di mode tes tidak pernah jalan | FIXED — pakai `DisplayServer.get_name() == "headless"` |
+| BUG-SAVE-03 | Tes Continue memanggil `game.free()` dua kali sehingga fungsi tes berhenti di tengah | FIXED |
+| BUG-UI-07 | Menu menampilkan chip HUD run default (KOIN 8) padahal save pemain KOIN 0 | FIXED — HUD disembunyikan di fase menu |
+| BUG-UI-08 | Layar champion/game over hanya punya satu tombol | FIXED — MENU + MAIN LAGI |
+
+Verifikasi: `playthrough` otomatis melaporkan `overflow=0` untuk shop, shop_full,
+briefing, duel, result, reward, champion, dan game_over; 73/73 tes lulus; md5 save
+pemain identik sebelum dan sesudah menjalankan seluruh suite.
+
+## Bug kritis input duel (2026-10-28)
+
+| ID | Bug | Status |
+|---|---|---|
+| BUG-DUEL-01 | **Tidak bisa masuk pertandingan.** `_on_card_hovered` → `_render_duel_cards` → `show_duel` → `_new_screen` memanggil `add_child()` di dalam callback sinyal mouse. Godot menolak: `Parent node is busy setting up children`. Layar baru tidak pernah terpasang, jadi kartu tidak bisa dipilih dan tombol MULAI DUEL tetap mati | FIXED — hover hanya memperbarui kartu yang ada (`_render_duel_cards` tanpa rebuild layar) + slot pilihan `SelectedSlot` digambar ulang terpisah |
+| BUG-SAVE-04 | Skrip uji windowed (`--script`) memakai save pemain dan menimpanya | FIXED — run dengan `--script` dialihkan ke `user://tests/autorun-*.json` |
+
+Regresi dikunci `test_hover_does_not_rebuild_duel_screen` (hover tidak mengganti
+layar/kartu, dan memilih kartu langsung mengaktifkan MULAI DUEL).
+
+Bukti perbaikan (event mouse nyata, bukan `pressed.emit()`):
+`E2E phase=duel selected=starter-drone confirm_disabled=false → final phase=result → E2E_RESULT OK`.
+
+Catatan: tes unit sebelumnya tidak menangkap bug ini karena memanggil fungsi
+langsung tanpa melewati jalur input; screenshot statis juga tidak menangkapnya.
+Suite sekarang **74/74**.
+
+## Panggung duel pseudo-3D (2026-10-28)
+
+| ID | Temuan | Status |
+|---|---|---|
+| FEAT-03 | Hasil ronde hanya menampilkan angka, tanpa pertarungan | DONE — `scripts/battle_stage.gd` (arena perspektif, platform, bayangan, sorot) + `scripts/battle_fx.gd` (skill per kartu + benturan) |
+| BUG-FX-01 | Efek benturan tidak terlihat karena `_draw()` induk digambar **di bawah** anak (sprite robot menutupi) | FIXED — FX dipindah ke node anak `z_index 20` |
+| BUG-FX-02 | Dependensi melingkar `battle_stage` ⇄ `battle_fx` (parse error "Could not find type BattleStage") | FIXED — FX tidak lagi mengetik `BattleStage`, memakai konstanta lokal |
+| BUG-FX-03 | Label skill pemain keluar panggung (y negatif) karena robot pemain lebih besar | FIXED — posisi label diklem ke dalam panggung |
+| BUG-FX-04 | WARNING `_set_size` karena menyetel size pada node ber-anchor full-rect | FIXED — ukuran diserahkan ke anchor |
+
+Suite: **75/75**, `OVERFLOW=0` pada layar hasil.
 
 ## Catatan metodologi
 

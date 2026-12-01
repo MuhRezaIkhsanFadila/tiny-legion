@@ -1,0 +1,26 @@
+mission,mission_name,location,slot,card_id,level,is_boss,notes
+1,Orientation Circuit,Hukum,1,drone,1,false,Tier 1 tutorial and basic counters; baris depan; skill overclock
+1,Orientation Circuit,Hukum,2,bot,1,false,Tier 1 tutorial and basic counters; baris depan; skill bulwark
+1,Orientation Circuit,Hukum,3,sniper,1,false,Tier 1 tutorial and basic counters; baris belakang; skill marksman
+1,Orientation Circuit,Hukum,4,drone,1,false,Tier 1 tutorial and basic counters; baris belakang; skill overclock
+1,Orientation Circuit,Hukum,5,bot,1,false,Tier 1 tutorial and basic counters; baris belakang; skill bulwark
+2,Momentum Forum,FISIP,1,drone,1,false,Speed and initiative combos; baris depan; skill overclock
+2,Momentum Forum,FISIP,2,blade,1,false,Speed and initiative combos; baris depan; skill cleave
+2,Momentum Forum,FISIP,3,drone,1,false,Speed and initiative combos; baris belakang; skill overclock
+2,Momentum Forum,FISIP,4,sniper,1,false,Speed and initiative combos; baris belakang; skill marksman
+2,Momentum Forum,FISIP,5,blade,1,false,Speed and initiative combos; baris belakang; skill cleave
+3,Fortress Seminar,Studi Islam,1,bot,2,false,High HP and defense; baris depan; skill bulwark
+3,Fortress Seminar,Studi Islam,2,guard,1,false,High HP and defense; baris depan; skill fortress
+3,Fortress Seminar,Studi Islam,3,bot,1,false,High HP and defense; baris belakang; skill bulwark
+3,Fortress Seminar,Studi Islam,4,guard,2,false,High HP and defense; baris belakang; skill fortress
+3,Fortress Seminar,Studi Islam,5,sniper,1,false,High HP and defense; baris belakang; skill marksman
+4,Technique Lab,FTI,1,turret,2,false,Technique and strong skills; baris depan; skill barrage
+4,Technique Lab,FTI,2,wasp,2,false,Technique and strong skills; baris depan; skill overclock
+4,Technique Lab,FTI,3,artillery,2,false,Technique and strong skills; baris belakang; skill barrage
+4,Technique Lab,FTI,4,sniper,2,false,Technique and strong skills; baris belakang; skill marksman
+4,Technique Lab,FTI,5,guard,2,false,Technique and strong skills; baris belakang; skill fortress
+5,Campus Championship,Lapangan Utama,1,titan,3,true,Balanced boss deck; baris depan; skill unbreakable
+5,Campus Championship,Lapangan Utama,2,bomber,3,true,Balanced boss deck; baris depan; skill demolition
+5,Campus Championship,Lapangan Utama,3,hammer,3,true,Balanced boss deck; baris belakang; skill bulwark
+5,Campus Championship,Lapangan Utama,4,turret,2,true,Balanced boss deck; baris belakang; skill barrage
+5,Campus Championship,Lapangan Utama,5,guard,2,true,Balanced boss deck; baris belakang; skill fortress

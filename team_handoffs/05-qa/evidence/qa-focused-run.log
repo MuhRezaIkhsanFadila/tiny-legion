@@ -1,0 +1,47 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.62 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1650 Ti
+
+BUILD 2026-11-11T17:18:49 SEED=20261111
+NO_SAVE continue_disabled=true
+CAPTURE menu-no-save error=0
+SCREEN menu-1600x900 overflow=0 window=(1600, 900) viewport=(1280.0, 720.0)
+CAPTURE menu-1600x900 error=0
+CAPTURE howto-en error=0
+HOWTO_EN TEXTS ScreenTitle=HOW TO PLAY · FOUR STEPS | ScreenSubtitle=COMMAND DECK · CAMPUS ROBOT TOURNAMENT | @Label@47=1. SHOP — buy robots with coins. Three copies of the same robot automatically merge into a higher level. | @Label@48=2. FORMATION — fill five slots: two frontline, three backline. Type synergy grants HP, ATK, and gauge bonuses. | @Label@49=3. BATTLE — five versus five resolves automatically. Each hero casts its own elemental skill. | @Label@50=4. REWARD — winning grants 6 coins, then choose an upgrade, +4 coins, or +15 HP. Losing costs 15 base HP. | @Label@51=Five campus missions. Base HP at 0 = game over. | HowToBack=BACK
+SCREEN shop-1600x900 overflow=0 window=(1600, 900) viewport=(1280.0, 720.0)
+CAPTURE shop-1600x900 error=0
+SCREEN shop-full-1600x900 overflow=0 window=(1600, 900) viewport=(1280.0, 720.0)
+CAPTURE shop-full-1600x900 error=0
+SCREEN briefing-1600x900 overflow=0 window=(1600, 900) viewport=(1280.0, 720.0)
+CAPTURE briefing-1600x900 error=0
+BATTLE_T0 event_index=0 paused=false autoplay=true play=PLAY verdict=RESULT LOCKED
+CAPTURE battle-t0-en error=0
+BATTLE_AFTER_1600ms_NO_CLICK event_index=2 paused=false autoplay=true play=PLAY verdict=RESULT LOCKED
+CAPTURE battle-autoplay-en error=0
+BATTLE_AFTER_PLAY_CLICK event_index=2 paused=true autoplay=true play=CONTINUE verdict=RESULT LOCKED
+CAPTURE battle-paused-en error=0
+BATTLE_AFTER_SECOND_CLICK event_index=4 paused=false autoplay=true play=PLAY verdict=RESULT LOCKED
+BATTLE_EN TEXTS BattleEyebrow=LIVE REPLAY · 5 VS 5 · DETERMINISTIK | BattleTitle=KONTAK DI GARIS DEPAN | BattleCounter=AKSI 4 / 56 | BattleVerdict=RESULT LOCKED | RosterName=LEGION KAMU | TotalHPPlayer=571 / 571 HP | AlivePlayer=5 / 5 HIDUP | FormationPlayer=FRONT 2 · BACK 3 | RosterHint=HP is computed from the unit formula | RosterName=AKADEMI TEKNIK | TotalHPEnemy=343 / 402 HP | AliveEnemy=5 / 5 HIDUP | FormationEnemy=FRONT 2 · BACK 3 | RosterHint=HP is computed from the unit formula | LanePlayer=FRONT LINE → | LaneEnemy=← GARIS DEPAN | UnitNamestarter-drone=DRONE | Starsstarter-drone=★ | UnitMetastarter-drone=54/54 · EN 25 | UnitNamestarter-bot=BOT | Starsstarter-bot=★ | UnitMetastarter-bot=134/134 · EN 25 | UnitNamestarter-sniper=SNIPER | Starsstarter-sniper=★ | UnitMetastarter-sniper=74/74 · EN 25 | UnitNamecard-4=GUARD | Starscard-4=★ | UnitMetacard-4=242/242 · EN 0 | UnitNamecard-5=BLADE | Starscard-5=★ | UnitMetacard-5=67/67 · EN 25 | UnitNamemission-1-enemy-0=DRONE | Starsmission-1-enemy-0=★ | UnitMetamission-1-enemy-0=8/48 · EN 30 | UnitNamemission-1-enemy-1=BOT | Starsmission-1-enemy-1=★ | UnitMetamission-1-enemy-1=101/120 · EN 10 | UnitNamemission-1-enemy-2=SNIPER | Starsmission-1-enemy-2=★ | UnitMetamission-1-enemy-2=66/66 · EN 0 | UnitNamemission-1-enemy-3=DRONE | Starsmission-1-enemy-3=★ | UnitMetamission-1-enemy-3=48/48 · EN 0 | UnitNamemission-1-enemy-4=BOT | Starsmission-1-enemy-4=★ | UnitMetamission-1-enemy-4=120/120 · EN 0 | LogHead=COMBAT LOG · LAST 5 | BattleLog=01  Drone → Drone −7
+02  Blade → Drone −20
+03  Sniper → Bot −19
+04  Bot → Drone −13 | PlayButton=PLAY | SkipButton=LEWATI | SpeedCaption=SPEED | Speed1X=1× | Speed2X=2× | Speed4X=4× | TransportHint=Pemenang terbuka setelah event terakhir.
+SCREEN battle-1600x900 overflow=0 window=(1600, 900) viewport=(1280.0, 720.0)
+CAPTURE battle-1600x900 error=0
+CONTINUE_BATTLE_EXIT enabled=true
+CONTINUE_BATTLE_EXIT phase=briefing mission=1 deck=5
+CAPTURE continue-battle-restart error=0
+RESTARTED_BATTLE event_index=0 paused=false autoplay=true play=PLAY verdict=RESULT LOCKED
+RESULT_EN TEXTS @Label@983=MISSION 1/5 | @Label@984=HP 100 | @Label@985=COINS 7 | @Label@986=DECK 5/5 | ScreenTitle=BATTLE RESULT | ScreenSubtitle=MISSION 1 · Hukum · Orientation Circuit | TeamResultVerdict=LEGION HOLDS | @Label@991=COINS 710038 | @Label@992=UNITS ALIVE · 5/5 | @Label@995=Drone
+HP 24/54 · UDARA | @Label@998=Bot
+HP 113/134 · TANAH | @Label@1001=Sniper
+HP 74/74 · PETIR | @Label@1004=Guard
+HP 242/242 · LOGAM | @Label@1007=Blade
+HP 67/67 · CAHAYA | ResultRewards=REWARD · ONE CARD UPGRADE   /   +4 COINS   /   +15 HP | ClaimReward=CHOOSE REWARD
+CAPTURE result-restart-en error=0
+SCREEN result-1600x900 overflow=0 window=(1600, 900) viewport=(1280.0, 720.0)
+CAPTURE result-1600x900 error=0
+REWARD_EN TEXTS @Label@1015=MISSION 1/5 | @Label@1016=HP 100 | @Label@1017=COINS 7 | @Label@1018=DECK 5/5 | ScreenTitle=MISSION COMPLETE | ScreenSubtitle=CHOOSE ONE REWARD | @Label@1024=UPGRADE ONE CARD | @Label@1025=Naikkan level 1 kartu pilihanmu · Level 2 stat ×1.5 · Level 3 stat ×2 | @Button@1026=CHOOSE | @Label@1028=ADD 4 COINS | @Label@1029=Stock for the next mission shop | @Button@1030=CHOOSE | @Label@1032=RESTORE 15 HP | @Label@1033=Keeps the base safer | @Button@1034=CHOOSE
+CAPTURE reward-text-en error=0
+SCREEN reward-1600x900 overflow=0 window=(1600, 900) viewport=(1280.0, 720.0)
+CAPTURE reward-1600x900 error=0
+FOCUSED_DONE

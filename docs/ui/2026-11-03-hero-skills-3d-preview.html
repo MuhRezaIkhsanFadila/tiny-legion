@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Legion — Preview Skill Hero 2.5D</title>
+<style>
+  :root {
+    --ink: #edf4f5;
+    --muted: #93a5aa;
+    --panel: #101a21;
+    --panel-2: #16262f;
+    --line: #2b4753;
+    --cyan: #4fd1c5;
+    --coral: #e77c78;
+    --amber: #f2be5c;
+    --green: #70d69b;
+    --sky: #67b7e8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #16262f 0%, #060a0e 62%, #04070a 100%);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 24px 44px; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  h1 { font-size: 19px; letter-spacing: .16em; margin: 0 0 6px; text-transform: uppercase; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
+    font-size: 11px; letter-spacing: .1em; color: var(--cyan); text-transform: uppercase;
+  }
+  .stage {
+    margin: 18px 0 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    background: #060a0e; box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  }
+  canvas { display: block; width: 100%; height: auto; }
+  .tabs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin: 14px 0 0; }
+  .tab {
+    border: 1px solid var(--line); background: rgba(22,38,47,.62); color: var(--muted);
+    border-radius: 10px; padding: 9px 4px 8px; cursor: pointer; text-align: center;
+    font-size: 11px; letter-spacing: .06em; transition: .15s; font-family: inherit;
+  }
+  .tab b { display: block; font-size: 12px; letter-spacing: .1em; color: var(--ink); margin-bottom: 3px; text-transform: uppercase; }
+  .tab:hover { border-color: #4d7d8a; transform: translateY(-1px); }
+  .tab.on { border-color: var(--cyan); background: rgba(79,209,197,.12); box-shadow: 0 0 0 1px rgba(79,209,197,.25) inset; }
+  .tab.on b { color: var(--cyan); }
+  .meta { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; margin: 18px 0 0; }
+  .card { border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, rgba(22,38,47,.9), rgba(11,19,26,.9)); padding: 16px 18px; }
+  h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: .06em; }
+  .skill-name { color: var(--amber); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; margin: 0 0 10px; }
+  .desc { color: #c6d3d6; font-size: 13px; line-height: 1.55; margin: 0; }
+  .layers { margin: 12px 0 0; padding: 0; list-style: none; }
+  .layers li { font-size: 12px; color: var(--muted); line-height: 1.5; padding-left: 16px; position: relative; }
+  .layers li::before { content: "◆"; position: absolute; left: 0; color: var(--cyan); font-size: 8px; top: 5px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 0; }
+  .stat { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: rgba(6,10,14,.6); }
+  .stat span { display: block; color: var(--muted); font-size: 10px; letter-spacing: .14em; }
+  .stat b { font-size: 16px; font-weight: 600; }
+  .controls { display: flex; gap: 10px; align-items: center; margin: 14px 0 0; }
+  button.act {
+    font-family: inherit; font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: #06110f; background: var(--cyan); border: 0; border-radius: 8px;
+    padding: 10px 20px; cursor: pointer; font-weight: 700;
+  }
+  button.act.ghost { background: transparent; color: var(--cyan); border: 1px solid var(--line); font-weight: 500; }
+  .hint { color: var(--muted); font-size: 11px; }
+  .foot { color: #64777c; font-size: 11px; margin: 22px 0 0; line-height: 1.6; }
+  @media (max-width: 820px) {
+    .tabs { grid-template-columns: repeat(4, 1fr); }
+    .meta { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Tiny Legion · Skill Hero 2.5D</h1>
+      <p class="sub">Delapan hero, delapan bahasa efek. Kedalaman dari perspektif, bukan mesh 3D.</p>
+    </div>
+    <div class="chips">
+      <span class="chip">tanpa aset</span>
+      <span class="chip">canvas 2d</span>
+      <span class="chip">1 klok</span>
+    </div>
+  </div>
+
+  <div class="stage"><canvas id="c" width="1180" height="520"></canvas></div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="meta">
+    <div class="card">
+      <h2 id="heroName">Drone</h2>
+      <p class="skill-name" id="skillName">OVERCLOCK</p>
+      <p class="desc" id="skillDesc"></p>
+      <div class="stats" id="stats"></div>
+      <div class="controls">
+        <button class="act" id="play">PUTAR SKILL</button>
+        <button class="act ghost" id="pause">JEDA</button>
+        <span class="hint" id="clock">0.00 s</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Lapisan kedalaman</h2>
+      <p class="desc">Tiap hero memakai tiga lapis yang sama—panggung, aktor, efek—tetapi bahasa bentuknya berbeda supaya pemain bisa menebak skill dari siluet efek saja.</p>
+      <ul class="layers" id="layers"></ul>
+    </div>
+  </div>
+
+  <p class="foot">
+    Pratinjau desain. Kode game tidak diubah: berkas ini berdiri sendiri.
+    Angka statistik diambil dari <code>scripts/card_data.gd</code>; efek mengikuti nama skill di <code>scripts/card_duel_engine.gd</code>.
+  </p>
+</div>
+
+<script>
+const HEROES = [
+  {
+    id: "drone", name: "Drone", skill: "OVERCLOCK", accent: "#4fd1c5", body: "#38d6c0", dark: "#1b6f78",
+    build: "light", weapon: "ring", eye: "single",
+    hp: 3, atk: 1, init: 6, range: 1,
+    desc: "Inisiatif dihitung dua kali. Efeknya bukan ledakan, melainkan kecepatan: tubuh hero berlipat jadi bayangan yang mundur ke kedalaman.",
+    layers: [
+      "Empat bayangan tubuh pada sumbu Z, makin jauh makin kecil dan pudar.",
+      "Garis kecepatan di bidang lantai, mengikuti arah hilang titik.",
+      "Dua cincin jam tipis di sekitar pinggang yang berputar berlawanan."
+    ]
+  },
+  {
+    id: "bot", name: "Bot", skill: "BULWARK", accent: "#9fb4c4", body: "#9fb4c4", dark: "#4d6373",
+    build: "standard", weapon: "none", eye: "visor",
+    hp: 15, atk: 2, init: 3, range: 1,
+    desc: "Kontribusi HP naik 30%. Ditampilkan sebagai cangkang yang tumbuh dari lantai, bukan lingkaran datar di dada.",
+    layers: [
+      "Enam ring lintang dengan foreshortening berbeda, membentuk elipsoid.",
+      "Enam rusuk heksagon menyambung ring depan ke ring belakang.",
+      "Cincin kontak di lantai sebagai jangkar agar hero tidak mengambang."
+    ]
+  },
+  {
+    id: "sniper", name: "Sniper", skill: "MARKSMAN", accent: "#8fbf5a", body: "#8fbf5a", dark: "#435c2c",
+    build: "slim", weapon: "rifle", eye: "scope",
+    hp: 6, atk: 4, init: 5, range: 3,
+    desc: "ATK +35% melawan Power. Dibaca sebagai tembakan satu garis: dari laras ke retikel yang duduk di bidang lawan.",
+    layers: [
+      "Berkas laser dengan inti putih; lebarnya menyusut saat p; menembak.",
+      "Retikel tiga cincin di kedalaman lawan, bukan di layar depan.",
+      "Pemicu di lantai: debu terangkat pada elips kontak."
+    ]
+  },
+  {
+    id: "blade", name: "Blade", skill: "CLEAVE", accent: "#ff6d5c", body: "#ff6d5c", dark: "#7a2b25",
+    build: "slim", weapon: "sword", eye: "visor",
+    hp: 5, atk: 5, init: 6, range: 1,
+    desc: "Kekuatan akhir ×1,18. Tebasan digambar sebagai pita yang punya tepi depan dan tepi belakang, jadi terasa menyapu ruang.",
+    layers: [
+      "Dua busur sejajar, jari-jari sedikit berbeda, membentuk ketebalan bilah.",
+      "Percikan mengikuti ujung busur dengan skala menurut kedalaman.",
+      "Goresan lantai berupa elips sempit di bawah kaki."
+    ]
+  },
+  {
+    id: "guard", name: "Guard", skill: "FORTRESS", accent: "#6aa8e8", body: "#6aa8e8", dark: "#2c4a73",
+    build: "heavy", weapon: "shield", eye: "visor",
+    hp: 31, atk: 3, init: 2, range: 1,
+    desc: "Membatasi keunggulan tipe lawan jadi ×1,10. Tiga pelat dinding berdiri berlapis, masing-masing lebih kecil di belakang.",
+    layers: [
+      "Tiga pelat perspektif dengan offset X, Y, dan skala berbeda.",
+      "Grid amber di tiap pelat: tiga baris yang ikut menyusut.",
+      "Rim perisai elips di depan pelat pertama."
+    ]
+  },
+  {
+    id: "artillery", name: "Artillery", skill: "BARRAGE", accent: "#e8b45a", body: "#e8b45a", dark: "#7a5520",
+    build: "heavy", weapon: "cannon", eye: "visor",
+    hp: 7, atk: 5, init: 4, range: 3,
+    desc: "Jarak dihitung dua kali. Tiga shell melengkung dengan skala yang membesar saat mendekati kamera, lalu jatuh di elips lantai lawan.",
+    layers: [
+      "Tiga proyektil pada busur berbeda, ukurannya mengikuti kedalaman.",
+      "Ekor asap pendek dengan alpha menurun.",
+      "Tiga elips ledakan di lantai, melebar lebih cepat dari tingginya."
+    ]
+  },
+  {
+    id: "titan", name: "Titan", skill: "UNBREAKABLE", accent: "#b06ae8", body: "#b06ae8", dark: "#5a2c7a",
+    build: "colossus", weapon: "fist", eye: "single",
+    hp: 35, atk: 4, init: 1, range: 1,
+    desc: "Kerugian tipe diabaikan. Ditampilkan sebagai kolom aura dan gelombang lantai yang tidak pernah retak.",
+    layers: [
+      "Tiga gelombang elips di bidang lantai, bukan cincin layar.",
+      "Kolom cahaya vertikal dengan gradasi atas transparan.",
+      "Pecahan kecil mengorbit dengan radius makin besar."
+    ]
+  },
+  {
+    id: "bomber", name: "Bomber", skill: "DEMOLITION", accent: "#e8895a", body: "#e8895a", dark: "#7a3f20",
+    build: "round", weapon: "bomb", eye: "visor",
+    hp: 10, atk: 6, init: 3, range: 3,
+    desc: "Kekuatan ×1,15 dengan HP −10%. Ledakan punya kedalaman: puing terbang ke arah kamera dan ke belakang.",
+    layers: [
+      "Bola api inti dengan tepi gelap, bukan lingkaran rata.",
+      "Puing dengan z acak: yang dekat membesar, yang jauh mengecil.",
+      "Bekas bakar elips di lantai dan kilatan layar 120 ms."
+    ]
+  }
+];
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const FOCAL = 620;
+const HORIZON = H * 0.44;
+const CY = H * 0.5;
+
+let hero = HEROES[0];
+let t = 0;
+let playing = true;
+let lastTime = performance.now();
+
+const T_INTRO = 0.55, T_CAST = 1.15, T_SETTLE = 0.6;
+const T_TOTAL = T_INTRO + T_CAST + T_SETTLE;
+
+// ---------- proyeksi lantai ----------
+function ground(x, z) {
+  // x: -1..1 relatif lebar, z: 0 (jauh) .. 1 (dekat)
+  const k = 0.30 + z * 1.55;
+  return { x: W * 0.5 + x * W * 0.42 * k, y: HORIZON + (H * 0.94 - HORIZON) * Math.pow(z, 1.35) };
+}
+
+function ellipsePath(cx, cy, rx, ry) {
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2);
+}
+
+// ---------- palet ----------
+function hexToRgb(h) {
+  if (h.startsWith('rgb')) return h.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgba(hex, a) {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// ---------- panggung ----------
+function drawArena(accent) {
+  const skyBands = 16;
+  for (let i = 0; i < skyBands; i++) {
+    const p = i / skyBands;
+    const c = lerpColor("#0b131a", "#060a0e", p);
+    ctx.fillStyle = c;
+    ctx.fillRect(0, p * HORIZON, W, HORIZON / skyBands + 1);
+  }
+  const floorBands = 16;
+  for (let i = 0; i < floorBands; i++) {
+    const p = i / floorBands;
+    ctx.fillStyle = lerpColor("#0d181f", "#16262f", p);
+    ctx.fillRect(0, HORIZON + p * (H - HORIZON), W, (H - HORIZON) / floorBands + 1);
+  }
+
+  // grid perspektif
+  ctx.strokeStyle = rgba("#2b4753", 0.5);
+  ctx.lineWidth = 1;
+  for (let i = -8; i <= 8; i++) {
+    const bottom = ground(i / 8, 1);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5, HORIZON);
+    ctx.lineTo(bottom.x, H);
+    ctx.stroke();
+  }
+  for (let i = 1; i <= 9; i++) {
+    const p = i / 9;
+    const y = HORIZON + Math.pow(p, 1.8) * (H - HORIZON);
+    ctx.strokeStyle = rgba("#2b4753", 0.35 + 0.4 * p);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  // horizon bercahaya
+  ctx.strokeStyle = rgba("#4fd1c5", 0.30);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, HORIZON);
+  ctx.lineTo(W, HORIZON);
+  ctx.stroke();
+
+  // glow belakang
+  radialGlow(ground(-0.36, 0.72).x, ground(0, 0.72).y, H * 0.30, accent, 0.07);
+  radialGlow(ground(0.36, 0.72).x, ground(0, 0.72).y, H * 0.26, "#e77c78", 0.06);
+
+  drawPlatform(ground(-0.36, 0.72), 1.0, accent);
+  drawPlatform(ground(0.36, 0.72), 0.92, "#e77c78");
+}
+
+function drawPlatform(pos, k, accent) {
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ellipsePath(pos.x, pos.y + 8 * k, 104 * k, 20 * k);
+  ctx.fillStyle = "rgba(0,0,0,0.55)";
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ellipsePath(pos.x, pos.y + 2 * k, 96 * k, 18 * k);
+  ctx.fillStyle = "#12202a";
+  ctx.fill();
+  ellipsePath(pos.x, pos.y, 90 * k, 16 * k);
+  ctx.fillStyle = "#0d181f";
+  ctx.fill();
+  ctx.strokeStyle = rgba(accent, 0.45);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(pos.x, pos.y, 86 * k, 15 * k, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSpotlight(base, accent, alpha) {
+  const top = { x: base.x, y: H * 0.02 };
+  const halfTop = 18, halfBottom = 82;
+  const g = ctx.createLinearGradient(0, top.y, 0, base.y);
+  g.addColorStop(0, rgba(accent, alpha * 1.4));
+  g.addColorStop(1, rgba(accent, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(top.x - halfTop, top.y);
+  ctx.lineTo(top.x + halfTop, top.y);
+  ctx.lineTo(base.x + halfBottom, base.y);
+  ctx.lineTo(base.x - halfBottom, base.y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// ---------- hero ----------
+function heroShapes(build) {
+  return {
+    light:    { tw: 26, th: 28, hr: 12, leg: 22 },
+    slim:     { tw: 28, th: 32, hr: 13, leg: 26 },
+    standard: { tw: 34, th: 34, hr: 15, leg: 26 },
+    heavy:    { tw: 44, th: 36, hr: 15, leg: 22 },
+    colossus: { tw: 54, th: 44, hr: 15, leg: 26 },
+    round:    { tw: 42, th: 38, hr: 16, leg: 24 }
+  }[build];
+}
+
+// titik teratas siluet relatif terhadap kaki, sebelum skala
+function heroTopOffset(build) {
+  const s = heroShapes(build);
+  return s.th * 0.5 + s.hr * 2 + 8;
+}
+
+function drawHero(x, y, scale, look, facing, t, alpha = 1, ghost = false) {
+  const S = scale;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.scale(facing * S, S);
+
+  const body = look.body, dark = look.dark, accent = look.accent;
+  const shapes = heroShapes(look.build);
+
+  const bob = ghost ? 0 : Math.sin(t * 2.4) * 1.4;
+  // bayangan kontak
+  if (!ghost) {
+    ctx.save();
+    ctx.scale(1, 0.26);
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, shapes.tw * 0.9);
+    g.addColorStop(0, "rgba(0,0,0,0.55)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, shapes.leg + 8, shapes.tw * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.translate(0, bob - (shapes.th * 0.4 + shapes.leg + 7));
+
+  // kaki
+  const legOff = shapes.tw * 0.26;
+  ctx.fillStyle = dark;
+  ctx.fillRect(-legOff - 7, shapes.th * 0.4, 13, shapes.leg);
+  ctx.fillStyle = shade(dark, -0.12);
+  ctx.fillRect(legOff - 6, shapes.th * 0.4, 13, shapes.leg);
+  ctx.fillStyle = "#1a1f24";
+  ctx.fillRect(-legOff - 9, shapes.th * 0.4 + shapes.leg, 17, 7);
+  ctx.fillRect(legOff - 8, shapes.th * 0.4 + shapes.leg, 17, 7);
+
+  // senjata di belakang
+  drawWeapon(look, shapes, true);
+
+  // lengan
+  ctx.fillStyle = dark;
+  ctx.fillRect(-shapes.tw * 0.5 - 11, -6, 11, shapes.th * 0.85);
+  ctx.fillStyle = shade(dark, -0.12);
+  ctx.fillRect(shapes.tw * 0.5, -6, 11, shapes.th * 0.85);
+
+  // torso
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.moveTo(-shapes.tw * 0.5, -shapes.th * 0.5);
+  ctx.lineTo(shapes.tw * 0.5, -shapes.th * 0.5);
+  ctx.lineTo(shapes.tw * 0.42, shapes.th * 0.42);
+  ctx.lineTo(-shapes.tw * 0.42, shapes.th * 0.42);
+  ctx.closePath();
+  ctx.fill();
+  const grad = ctx.createLinearGradient(-shapes.tw * 0.5, -shapes.th * 0.5, shapes.tw * 0.5, shapes.th * 0.4);
+  grad.addColorStop(0, shade(body, 0.16));
+  grad.addColorStop(0.55, body);
+  grad.addColorStop(1, shade(body, -0.22));
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(-shapes.tw * 0.40, -shapes.th * 0.46);
+  ctx.lineTo(shapes.tw * 0.40, -shapes.th * 0.46);
+  ctx.lineTo(shapes.tw * 0.32, shapes.th * 0.30);
+  ctx.lineTo(-shapes.tw * 0.32, shapes.th * 0.30);
+  ctx.closePath();
+  ctx.fill();
+
+  // inti dada
+  const core = ghost ? 0.3 : 1;
+  ctx.fillStyle = rgba(accent, 0.9 * core);
+  ctx.beginPath();
+  ctx.arc(0, -2, shapes.tw * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  if (!ghost) {
+    const g2 = ctx.createRadialGradient(0, -2, 1, 0, -2, shapes.tw * 0.5);
+    g2.addColorStop(0, rgba(accent, 0.7));
+    g2.addColorStop(1, rgba(accent, 0));
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.arc(0, -2, shapes.tw * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // bahu
+  ctx.fillStyle = shade(body, -0.18);
+  ctx.fillRect(-shapes.tw * 0.5 - 14, -10, 16, 12);
+  ctx.fillRect(shapes.tw * 0.5 - 2, -10, 16, 12);
+
+  // kepala
+  const headY = -shapes.th * 0.5 - shapes.hr - 2;
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.arc(0, headY, shapes.hr + 2, 0, Math.PI * 2);
+  ctx.fill();
+  const hg = ctx.createRadialGradient(-4, headY - 4, 2, 0, headY, shapes.hr);
+  hg.addColorStop(0, shade(body, 0.28));
+  hg.addColorStop(1, body);
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.arc(0, headY, shapes.hr, 0, Math.PI * 2);
+  ctx.fill();
+
+  // mata
+  ctx.fillStyle = accent;
+  if (look.eye === "single") {
+    ctx.beginPath();
+    ctx.arc(0, headY, 4.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = rgba(accent, 0.4);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, headY, 6.6, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (look.eye === "scope") {
+    ctx.fillStyle = "#10151a";
+    ctx.fillRect(-8, headY - 3, 16, 6);
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(0, headY, 3, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillRect(-10, headY - 3, 20, 6);
+    ctx.strokeStyle = "rgba(0,0,0,0.25)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-10, headY - 3, 20, 6);
+  }
+
+  drawWeapon(look, shapes, false);
+  ctx.restore();
+}
+
+function drawWeapon(look, s, behind) {
+  const accent = look.accent;
+  ctx.save();
+  if (look.weapon === "rifle" && !behind) {
+    ctx.fillStyle = "#22282e";
+    ctx.fillRect(s.tw * 0.5 + 6, -4, 44, 8);
+    ctx.fillStyle = accent;
+    ctx.fillRect(s.tw * 0.5 + 14, -8, 14, 5);
+  } else if (look.weapon === "sword" && !behind) {
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(s.tw * 0.5 + 14, -14);
+    ctx.lineTo(s.tw * 0.5 + 22, -22);
+    ctx.lineTo(s.tw * 0.5 + 40, 22);
+    ctx.lineTo(s.tw * 0.5 + 32, 30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#2a2f34";
+    ctx.fillRect(s.tw * 0.5 + 10, -2, 14, 6);
+  } else if (look.weapon === "shield" && !behind) {
+    ctx.fillStyle = shade(accent, -0.15);
+    ctx.beginPath();
+    ctx.moveTo(-s.tw * 0.5 - 26, -18);
+    ctx.lineTo(-s.tw * 0.5 - 6, -22);
+    ctx.lineTo(-s.tw * 0.5 - 6, 22);
+    ctx.lineTo(-s.tw * 0.5 - 26, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = look.body;
+    ctx.beginPath();
+    ctx.arc(-s.tw * 0.5 - 16, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (look.weapon === "cannon" && !behind) {
+    ctx.fillStyle = "#2a2f34";
+    ctx.fillRect(-s.tw * 0.5 - 4, -22, 18, 14);
+    ctx.fillRect(s.tw * 0.5 - 14, -22, 18, 14);
+    ctx.fillStyle = accent;
+    ctx.fillRect(-s.tw * 0.5 - 2, -26, 14, 5);
+    ctx.fillRect(s.tw * 0.5 - 12, -26, 14, 5);
+  } else if (look.weapon === "bomb" && !behind) {
+    ctx.fillStyle = "#22282e";
+    ctx.beginPath();
+    ctx.arc(s.tw * 0.5 + 16, 6, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(s.tw * 0.5 + 13, 3, 3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (look.weapon === "fist" && !behind) {
+    ctx.fillStyle = shade(accent, -0.2);
+    ctx.fillRect(-s.tw * 0.5 - 20, -4, 16, 18);
+    ctx.fillRect(s.tw * 0.5 + 4, -4, 16, 18);
+  } else if (look.weapon === "ring" && !behind) {
+    ctx.strokeStyle = rgba(accent, 0.55);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, s.tw * 0.9, s.tw * 0.28, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---------- efek per hero ----------
+function castP() { return clamp((t - T_INTRO) / T_CAST, 0, 1); }
+function settleP() { return clamp((t - T_INTRO - T_CAST) / T_SETTLE, 0, 1); }
+function activeFx() { return t > T_INTRO && t < T_INTRO + T_CAST; }
+
+function fxOverclock(cx, cy, accent, p) {
+  // 1. bayangan beruntun: menjauh ke kiri, makin pudar (motion smear)
+  for (let i = 4; i >= 1; i--) {
+    const off = i * 24 * (0.45 + p * 1.1);
+    drawHero(cx - off, cy - i * 3, 1.42 - i * 0.04, heroLook(), -1, t, 0.26 * (1 - i / 5.5), true);
+  }
+  // 2. garis kecepatan setinggi badan, ekor memanjang ke belakang
+  for (let i = 0; i < 7; i++) {
+    const y = cy - 26 - i * 16;
+    const len = 54 + i * 11 + p * 96;
+    const g = ctx.createLinearGradient(cx - len, y, cx - 6, y);
+    g.addColorStop(0, rgba(accent, 0));
+    g.addColorStop(1, rgba(accent, 0.8 * (1 - p * 0.3)));
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1.4 + (i % 3);
+    ctx.beginPath();
+    ctx.moveTo(cx - len, y);
+    ctx.lineTo(cx - 6, y);
+    ctx.stroke();
+  }
+  // 3. garis lantai menuju titik hilang
+  const floorP = Math.sin(clamp(p, 0, 1) * Math.PI * 0.9);
+  for (let i = 0; i < 4; i++) {
+    const z = 0.28 + i * 0.17;
+    const a = ground(-0.98, Math.min(1, z + 0.05));
+    const b = ground(-0.44, z - 0.02);
+    ctx.strokeStyle = rgba(accent, 0.5 * floorP);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  // 4. cincin jam tipis di pinggang
+  for (let i = 0; i < 2; i++) {
+    const r = 46 + i * 13;
+    const rot = p * Math.PI * 2 * (i === 0 ? 1 : -1);
+    ctx.save();
+    ctx.translate(cx, cy - 58);
+    ctx.strokeStyle = rgba(accent, 0.55 - i * 0.18);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.32, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + rot;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.32;
+      ctx.strokeStyle = rgba(accent, 0.45);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x * 1.12, y * 1.12);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function fxBulwark(cx, cy, accent, p) {
+  const grow = easeOut(p);
+  const R = 58 * grow + 10;
+  const lat = [
+    { dy: -68, k: 0.42 }, { dy: -46, k: 0.78 }, { dy: -22, k: 1.0 },
+    { dy: 2, k: 0.94 }, { dy: 24, k: 0.72 }, { dy: 44, k: 0.4 }
+  ];
+  // ellipsoid rings
+  for (const l of lat) {
+    ctx.strokeStyle = rgba(accent, 0.45 + 0.35 * (l.k));
+    ctx.lineWidth = 1.6 + l.k * 1.4;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 34 + l.dy, R * l.k, R * l.k * 0.30, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // rusuk heksagon
+  ctx.strokeStyle = rgba(accent, 0.55);
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const xF = Math.cos(a) * R * 0.94, yF = Math.sin(a) * R * 0.28;
+    const xB = Math.cos(a) * R * 0.42, yB = Math.sin(a) * R * 0.13;
+    ctx.beginPath();
+    ctx.moveTo(cx + xF, cy - 30 + yF);
+    ctx.lineTo(cx + xB, cy - 64 + yB);
+    ctx.stroke();
+  }
+  // isi lembut
+  const g = ctx.createRadialGradient(cx, cy - 34, 4, cx, cy - 34, R);
+  g.addColorStop(0, rgba(accent, 0.20));
+  g.addColorStop(0.7, rgba(accent, 0.06));
+  g.addColorStop(1, rgba(accent, 0));
+  ctx.fillStyle = g;
+  ellipsePath(cx, cy - 34, R, R * 0.62);
+  ctx.fill();
+  // cincin kontak lantai
+  ctx.strokeStyle = rgba(accent, 0.5);
+  ctx.lineWidth = 2;
+  ellipsePath(cx, cy, R * 0.9, R * 0.20);
+  ctx.stroke();
+}
+
+function fxMarksman(cx, cy, accent, p, tx, ty) {
+  const muzzle = { x: cx + 46, y: cy - 58 };
+  const target = { x: tx - 26, y: ty - 52 };
+  const beam = easeOut(clamp(p * 1.8, 0, 1));
+  const ex = muzzle.x + (target.x - muzzle.x) * beam;
+  const ey = muzzle.y + (target.y - muzzle.y) * beam;
+  // garis laser
+  const g = ctx.createLinearGradient(muzzle.x, muzzle.y, ex, ey);
+  g.addColorStop(0, rgba(accent, 0.15));
+  g.addColorStop(0.7, rgba(accent, 0.85));
+  g.addColorStop(1, "#ffffff");
+  ctx.strokeStyle = g;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(muzzle.x, muzzle.y);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+  // tracer dengan skala kedalaman
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = rgba(accent, 0.5);
+  ctx.beginPath();
+  ctx.arc(ex, ey, 8, 0, Math.PI * 2);
+  ctx.fill();
+  // retikel di bidang lawan
+  const ra = clamp((p - 0.45) * 2.4, 0, 1);
+  if (ra > 0) {
+    for (let i = 0; i < 3; i++) {
+      ctx.strokeStyle = rgba(accent, ra * (0.8 - i * 0.22));
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(target.x, target.y, 22 + i * 13, (22 + i * 13) * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = rgba(accent, ra * 0.9);
+    ctx.beginPath();
+    ctx.moveTo(target.x - 34, target.y);
+    ctx.lineTo(target.x + 34, target.y);
+    ctx.moveTo(target.x, target.y - 34);
+    ctx.lineTo(target.x, target.y + 34);
+    ctx.stroke();
+    // debu lantai
+    ctx.fillStyle = rgba(accent, ra * 0.18);
+    ellipsePath(target.x, ty, 40, 9);
+    ctx.fill();
+  }
+}
+
+function fxCleave(cx, cy, accent, p, dir) {
+  const sweep = easeInOut(p);
+  const center = { x: cx + dir * 26, y: cy - 58 };
+  // pita tebasan: dua busur berjari beda
+  const a0 = -1.25 + sweep * 2.5, a1 = a0 + 0.85;
+  for (const [r, w, alpha, col] of [[104, 9, 0.35, accent], [96, 5, 0.85, "#ffffff"], [112, 3, 0.5, accent]]) {
+    ctx.strokeStyle = col === "#ffffff" ? `rgba(255,255,255,${alpha * (1 - p * 0.25)})` : rgba(accent, alpha);
+    ctx.lineWidth = w;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.ellipse(center.x, center.y, r, r * 0.72, 0, a0, a1);
+    ctx.stroke();
+  }
+  ctx.lineCap = "butt";
+  // percikan di ujung
+  const tipX = center.x + Math.cos(a1) * 100;
+  const tipY = center.y + Math.sin(a1) * 72;
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const d = 8 + (i % 3) * 9 + p * 26;
+    ctx.fillStyle = rgba(i % 2 ? "#ffffff" : accent, 0.75 * (1 - p));
+    ctx.beginPath();
+    ctx.arc(tipX + Math.cos(a) * d, tipY + Math.sin(a) * d * 0.7, 2.6 - (i % 3) * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // gores lantai
+  ctx.strokeStyle = rgba(accent, 0.45 * (1 - p * 0.5));
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(cx + dir * 10, cy, 74, 15, 0, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+}
+
+function fxFortress(cx, cy, accent, p) {
+  const grow = easeOut(p);
+  const plates = [
+    { dx: 0, dy: 0, k: 1.0, a: 0.9 },
+    { dx: -16, dy: -14, k: 0.84, a: 0.6 },
+    { dx: -30, dy: -26, k: 0.68, a: 0.38 }
+  ];
+  for (const pl of plates) {
+    const w = 92 * pl.k * grow, h = 132 * pl.k * grow;
+    const x = cx - dirFix(w) + pl.dx * grow;
+    const y = cy - h - 8 + pl.dy * grow;
+    // pelat perspektif
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.08, y);
+    ctx.lineTo(x + w * 0.92, y - h * 0.04);
+    ctx.lineTo(x + w, y + h * 0.96);
+    ctx.lineTo(x, y + h);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, rgba("#2c4a73", 0.55 * pl.a));
+    g.addColorStop(1, rgba("#16262f", 0.72 * pl.a));
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = rgba(accent, pl.a * 0.85);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // grid amber
+    for (let i = 1; i <= 3; i++) {
+      const yy = y + (h * i) / 4;
+      ctx.strokeStyle = rgba("#f2be5c", 0.42 * pl.a);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x + 6, yy);
+      ctx.lineTo(x + w - 6, yy - 2);
+      ctx.stroke();
+    }
+  }
+  // rim perisai depan
+  ctx.strokeStyle = rgba(accent, 0.75);
+  ctx.lineWidth = 2.5;
+  ellipsePath(cx + dirFix(46), cy - 64, 46 * grow, 64 * grow);
+  ctx.stroke();
+}
+
+function dirFix(w) { return w / 2; }
+
+function fxBarrage(cx, cy, accent, p, tx, ty) {
+  for (let i = 0; i < 3; i++) {
+    const local = clamp(p * 1.45 - i * 0.17, 0, 1);
+    if (local <= 0) continue;
+    const e = easeInOut(local);
+    const x = cx + 30 + (tx - cx - 30) * e;
+    const y = cy - 70 - Math.sin(e * Math.PI) * 104 + i * 9;
+    const depth = 1 - Math.abs(e - 0.5) * 0.7; // dekat saat awal/akhir
+    const r = 5 + depth * 4;
+    // ekor asap
+    for (let k = 1; k <= 4; k++) {
+      const b = clamp(e - k * 0.05, 0, 1);
+      const bx = cx + 30 + (tx - cx - 30) * b;
+      const by = cy - 70 - Math.sin(b * Math.PI) * 104 + i * 9;
+      ctx.fillStyle = rgba(accent, 0.20 * (1 - k / 5));
+      ctx.beginPath();
+      ctx.arc(bx, by, r * (1 - k * 0.12), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.beginPath();
+    ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    // ledakan lantai
+    if (local > 0.85) {
+      const q = (local - 0.85) / 0.15;
+      ctx.strokeStyle = rgba("#f2be5c", 0.8 * (1 - q));
+      ctx.lineWidth = 2.5;
+      ellipsePath(tx - 20 + i * 20, ty, 18 + q * 46, (18 + q * 46) * 0.28);
+      ctx.stroke();
+    }
+  }
+}
+
+function fxUnbreakable(cx, cy, accent, p) {
+  // gelombang lantai
+  for (let i = 0; i < 3; i++) {
+    const q = clamp(p * 1.3 - i * 0.22, 0, 1);
+    if (q <= 0) continue;
+    ctx.strokeStyle = rgba(accent, 0.75 * (1 - q));
+    ctx.lineWidth = 3;
+    ellipsePath(cx, cy, 30 + q * 130, (30 + q * 130) * 0.24);
+    ctx.stroke();
+    ctx.strokeStyle = rgba("#ffffff", 0.35 * (1 - q));
+    ctx.lineWidth = 1;
+    ellipsePath(cx, cy, 22 + q * 120, (22 + q * 120) * 0.22);
+    ctx.stroke();
+  }
+  // kolom aura
+  const colH = 210;
+  const g = ctx.createLinearGradient(0, cy - colH, 0, cy);
+  g.addColorStop(0, rgba(accent, 0));
+  g.addColorStop(0.45, rgba(accent, 0.20 + 0.08 * Math.sin(p * Math.PI)));
+  g.addColorStop(1, rgba(accent, 0.34));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(cx - 34, cy - colH);
+  ctx.lineTo(cx + 34, cy - colH);
+  ctx.lineTo(cx + 52, cy);
+  ctx.lineTo(cx - 52, cy);
+  ctx.closePath();
+  ctx.fill();
+  // pecahan orbit
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + p * 2.4;
+    const r = 62 + (i % 3) * 16;
+    const x = cx + Math.cos(a) * r;
+    const y = cy - 62 + Math.sin(a) * r * 0.45;
+    ctx.fillStyle = rgba(i % 2 ? "#ffffff" : accent, 0.8);
+    ctx.beginPath();
+    ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function fxDemolition(cx, cy, accent, p, tx, ty) {
+  const q = easeOut(p);
+  const ox = cx + (tx - cx) * 0.42;
+  const core = 18 + q * 74;
+  // bola api
+  const g = ctx.createRadialGradient(ox, ty - 40, 3, ox, ty - 40, core);
+  g.addColorStop(0, "rgba(255,255,255,0.95)");
+  g.addColorStop(0.35, rgba("#f2be5c", 0.85));
+  g.addColorStop(0.7, rgba(accent, 0.55));
+  g.addColorStop(1, rgba(accent, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(ox, ty - 40, core, 0, Math.PI * 2);
+  ctx.fill();
+  // gelombang lantai
+  ctx.strokeStyle = rgba("#f2be5c", 0.8 * (1 - p));
+  ctx.lineWidth = 4;
+  ellipsePath(ox, ty, core * 1.5, core * 0.34);
+  ctx.stroke();
+  ctx.strokeStyle = rgba("#ffffff", 0.5 * (1 - p));
+  ctx.lineWidth = 1.5;
+  ellipsePath(ox, ty, core * 1.9, core * 0.42);
+  ctx.stroke();
+  // puing dengan z
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + 0.3;
+    const z = 0.35 + ((i * 37) % 100) / 100;
+    const d = core * (0.7 + z * 1.5) * q;
+    const px = ox + Math.cos(a) * d;
+    const py = ty - 40 + Math.sin(a) * d * 0.72 - z * 26 * q + 30 * q * q;
+    ctx.fillStyle = i % 3 === 0 ? "rgba(255,255,255,0.9)" : rgba(i % 2 ? "#f2be5c" : accent, 0.85 * (1 - p * 0.7));
+    const s = 1.6 + z * 2.6;
+    ctx.beginPath();
+    ctx.arc(px, py, s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // bekas bakar
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ellipsePath(ox, ty, core * 0.9, core * 0.2);
+  ctx.fill();
+}
+
+// ---------- render ----------
+function heroLook() {
+  return { body: hero.body, dark: hero.dark, accent: hero.accent, build: hero.build, weapon: hero.weapon, eye: hero.eye };
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  drawArena(hero.accent);
+
+  const intro = clamp(t / T_INTRO, 0, 1);
+  const pe = easeOut(intro);
+  const playerG = ground(-0.36, 0.72);
+  const enemyG = ground(0.36, 0.72);
+  const px = playerG.x + (1 - pe) * -W * 0.35;
+  const py = playerG.y;
+  const ex = enemyG.x + (1 - pe) * W * 0.35;
+  const ey = enemyG.y;
+  const p = castP();
+  const sp = settleP();
+
+  drawSpotlight(playerG, hero.accent, 0.10 + (activeFx() ? 0.05 * Math.sin(p * Math.PI) : 0));
+  drawSpotlight(enemyG, "#e77c78", 0.09);
+
+  // aura kecil di kaki saat cast
+  if (activeFx()) {
+    ctx.fillStyle = rgba(hero.accent, 0.10 * (1 - p * 0.4));
+    ellipsePath(px, py, 62, 16);
+    ctx.fill();
+  }
+
+  // lean dinamis saat cast: hanya skill yang menggerakkan tubuh
+  if (activeFx() && ["drone", "blade", "titan"].includes(hero.id)) {
+    const lean = Math.sin(Math.min(1, castP()) * Math.PI) * (hero.id === "blade" ? 0.14 : 0.08);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(lean * (hero.id === "titan" ? 0.4 : 1));
+    ctx.translate(-px, -py);
+    drawHero(px, py, 1.42, heroLook(), -1, t);
+    ctx.restore();
+  } else {
+    drawHero(px, py, 1.42, heroLook(), -1, t);
+  }
+
+  const enemyLook = {
+    body: mix(hero.body, "#8894a0", 0.55), dark: mix(hero.dark, "#2a333a", 0.5),
+    accent: "#e77c78", build: "standard", weapon: "none", eye: "visor"
+  };
+  drawHero(ex, ey, 1.20, enemyLook, 1, t + 0.7);
+
+  // efek cast
+  if (t > T_INTRO - 0.05 && t < T_INTRO + T_CAST + T_SETTLE) {
+    const eP = clamp((t - T_INTRO) / T_CAST, 0, 1);
+    if (t > T_INTRO) {
+      switch (hero.id) {
+        case "drone": fxOverclock(px, py, hero.accent, eP); break;
+        case "bot": fxBulwark(px, py, hero.accent, eP); break;
+        case "sniper": fxMarksman(px, py, hero.accent, Math.min(1, eP), ex - 20, ey); break;
+        case "blade": fxCleave(px, py, hero.accent, Math.min(1, eP), 1); break;
+        case "guard": fxFortress(px, py, hero.accent, Math.min(1, eP)); break;
+        case "artillery": fxBarrage(px, py, hero.accent, Math.min(1, eP), ex - 10, ey); break;
+        case "titan": fxUnbreakable(px, py, hero.accent, Math.min(1, eP)); break;
+        case "bomber": fxDemolition(px, py, hero.accent, Math.min(1, eP), ex, ey); break;
+      }
+    }
+    // kilatan layar untuk skill destruktif
+    if (["blade", "artillery", "bomber"].includes(hero.id) && eP > 0.55 && eP < 0.75) {
+      const f = (eP - 0.55) / 0.2;
+      ctx.fillStyle = `rgba(255,255,255,${0.14 * (1 - f)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // label skill
+  if (t > T_INTRO - 0.1 && t < T_INTRO + T_CAST + 0.2) {
+    const a = clamp((t - T_INTRO + 0.1) * 4, 0, 1) * clamp((T_INTRO + T_CAST + 0.2 - t) * 3, 0, 1);
+    drawLabel(hero.skill, px, Math.max(28, py - heroTopOffset(hero.build) * 1.42 - 68), hero.accent, a);
+  }
+
+  drawTag(`${hero.name} · LV.1`, px, py + 40, rgba(hero.accent, 0.95));
+  drawTag("TARGET · LV.1", ex, ey + 40, "rgba(231,124,120,0.95)");
+
+  // skor melayang saat settle
+  if (sp > 0) {
+    const a = clamp(sp * 1.6, 0, 1) * (1 - clamp((sp - 0.7) / 0.3, 0, 1) * 0.2);
+    drawScore(px, py - 250 * 0.9 - sp * 26, "14.8", "#70d69b", a);
+    drawScore(ex, ey - 214 - sp * 26, "14.5", "#e77c78", a);
+  }
+}
+
+function drawLabel(text, x, y, color, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = "600 12px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  const w = ctx.measureText(text).width + 22;
+  ctx.fillStyle = "rgba(4,9,13,0.78)";
+  roundRect(x - w / 2, y - 13, w, 24, 6);
+  ctx.fill();
+  ctx.strokeStyle = rgba(color, 0.55);
+  ctx.lineWidth = 1;
+  roundRect(x - w / 2, y - 13, w, 24, 6);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y + 4);
+  ctx.restore();
+}
+
+function drawTag(text, x, y, color) {
+  ctx.save();
+  ctx.font = "11px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function drawScore(x, y, text, color, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = "rgba(4,9,13,0.75)";
+  roundRect(x - 46, y - 20, 92, 30, 7);
+  ctx.fill();
+  ctx.font = "600 22px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#edf4f5";
+  ctx.fillText(text, x, y + 3);
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha * 0.8;
+  ctx.fillText(text, x, y + 4);
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function radialGlow(x, y, r, color, alpha) {
+  const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+  g.addColorStop(0, rgba(color, alpha));
+  g.addColorStop(1, rgba(color, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// ---------- util ----------
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+function easeOut(p) { return 1 - Math.pow(1 - p, 3); }
+function easeInOut(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+function mix(a, b, k) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return `rgb(${Math.round(A[0] + (B[0] - A[0]) * k)},${Math.round(A[1] + (B[1] - A[1]) * k)},${Math.round(A[2] + (B[2] - A[2]) * k)})`;
+}
+function shade(hex, k) {
+  const [r, g, b] = hexToRgb(hex);
+  const f = (v) => clamp(Math.round(v + (k >= 0 ? (255 - v) * k : v * k)), 0, 255);
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+function lerpColor(a, b, k) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return `rgb(${Math.round(A[0] + (B[0] - A[0]) * k)},${Math.round(A[1] + (B[1] - A[1]) * k)},${Math.round(A[2] + (B[2] - A[2]) * k)})`;
+}
+
+// ---------- UI ----------
+const tabs = document.getElementById("tabs");
+HEROES.forEach((h, i) => {
+  const b = document.createElement("button");
+  b.className = "tab" + (i === 0 ? " on" : "");
+  b.innerHTML = `<b>${h.name}</b>${h.skill}`;
+  b.onclick = () => selectHero(i);
+  tabs.appendChild(b);
+});
+
+function selectHero(i) {
+  hero = HEROES[i];
+  [...tabs.children].forEach((c, k) => c.classList.toggle("on", k === i));
+  document.getElementById("heroName").textContent = hero.name;
+  document.getElementById("skillName").textContent = hero.skill;
+  document.getElementById("skillDesc").textContent = hero.desc;
+  document.getElementById("layers").innerHTML = hero.layers.map((l) => `<li>${l}</li>`).join("");
+  const stats = [["HP", hero.hp], ["ATK", hero.atk], ["INIT", hero.init], ["RANGE", hero.range]];
+  document.getElementById("stats").innerHTML = stats.map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+  t = 0; playing = true;
+}
+
+document.getElementById("play").onclick = () => { t = 0; playing = true; };
+document.getElementById("pause").onclick = () => { playing = !playing; };
+
+function clockUpdate() {
+  document.getElementById("clock").textContent = t.toFixed(2) + " s";
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (playing) {
+    t += dt;
+    if (t > T_TOTAL) { t = T_TOTAL; playing = false; }
+  }
+  render();
+  clockUpdate();
+  requestAnimationFrame(frame);
+}
+
+// hook verifikasi: gambar satu frame pada waktu tertentu, hentikan animasi
+window.__renderAt = (time, heroIndex) => {
+  if (typeof heroIndex === "number") selectHero(heroIndex);
+  playing = false;
+  t = clamp(time, 0, T_TOTAL);
+  render();
+  clockUpdate();
+  return t;
+};
+
+selectHero(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

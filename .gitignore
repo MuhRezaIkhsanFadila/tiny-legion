@@ -7,6 +7,12 @@
 export.cfg
 export_presets.cfg
 
+# Build output / temp
+dist/
+.claude_tmp/
+Claude outputs/
+*.zip
+
 # OS / editor
 .DS_Store
 Thumbs.db

@@ -1,0 +1,57 @@
+# netlify.toml - situs download "Tiny Legion"
+#
+# LETAK FILE: root proyek Godot, yaitu
+#   C:\Users\User\Downloads\tiny-legion\netlify.toml
+# (sejajar dengan project.godot dan folder web\, BUKAN di dalam web\).
+# Semua path di sini relatif terhadap root proyek (base directory).
+#
+# Dipakai oleh: Netlify CLI (dijalankan dari root proyek) dan deploy via Git.
+# Netlify Drop (drag folder web\) TIDAK membawa file ini -> lihat DEPLOY-NETLIFY.md.
+
+[build]
+  # Situs statis murni: tidak ada build command.
+  publish = "web"
+  command = ""
+
+# ---------------------------------------------------------------
+# Header keamanan dasar untuk semua halaman.
+# Sengaja TIDAK memasang Content-Security-Policy ketat agar Google Fonts
+# (fonts.googleapis.com & fonts.gstatic.com) tetap bisa dimuat.
+# CSP di bawah hanya berisi frame-ancestors (anti-clickjacking),
+# tidak membatasi font, gambar, atau skrip.
+# ---------------------------------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+
+# Cache panjang untuk gambar/ikon di /assets/ (30 hari).
+# Nama file di assets/ tidak memakai hash, jadi bila Anda MENGGANTI isi
+# sebuah gambar, beri nama file baru (mis. battle-v2.webp) supaya
+# pengunjung lama tidak melihat versi cache.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
+# Hanya berlaku JIKA file .exe ikut di-host di Netlify (cadangan, bukan
+# rekomendasi utama). Letakkan exe di web/download/TinyLegion.exe.
+# Memaksa browser mengunduh file, bukan mencoba membukanya.
+# Tidak berpengaruh apa pun bila folder web/download/ tidak ada.
+[[headers]]
+  for = "/download/*"
+  [headers.values]
+    Content-Type = "application/octet-stream"
+    Content-Disposition = "attachment"
+
+# Halaman 404. Netlify sebenarnya otomatis memakai /404.html untuk path
+# yang tidak ada; aturan ini membuatnya eksplisit. Tanpa force, sehingga
+# file yang benar-benar ada tetap dilayani seperti biasa.
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404

@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiny Legion · Command Deck V3</title>
+<style>
+:root{
+  --void:#05090d; --deep:#081218; --panel:#0d1b22; --panel-2:#0a151b; --line:#233840; --line-hot:#38555e;
+  --ink:#eaf2ee; --muted:#a3b7b8; --dim:#7f9699;
+  --teal:#4fe3c1; --teal-deep:#1d8f7c; --gold:#f3c96e; --coral:#ff8f7d; --blue:#8ec9ff;
+  --power:#ff8f7d; --speed:#4fe3c1; --technique:#8ec9ff;
+  --display:"Bahnschrift SemiCondensed","Bahnschrift","Segoe UI Semibold",system-ui,sans-serif;
+  --mono:"Consolas","SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#03070a;color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:#152831;border:1px solid var(--line-hot);border-radius:4px;padding:8px 12px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:var(--teal);background:#1d3a44;color:#fff}
+button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.42;cursor:not-allowed}
+b,strong{font-weight:650}
+h1,h2,h3,p{margin:0}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.viewport{position:relative;width:100%;overflow:hidden;background:#03070a}
+.canvas{width:1280px;height:720px;transform-origin:top left;position:relative;overflow:hidden;
+  background:
+    radial-gradient(900px 420px at 12% -10%,#123039 0%,transparent 60%),
+    radial-gradient(700px 400px at 96% 4%,#1d2a24 0%,transparent 62%),
+    linear-gradient(180deg,#0a161c 0%,#071016 55%,#050a0e 100%);
+}
+.canvas::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(#ffffff05 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(700px 500px at 50% 30%,#000 0%,transparent 85%)}
+.canvas::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,#00000000 0 2px,#00000018 2px 3px);mix-blend-mode:multiply}
+
+/* top bar */
+.topbar{position:relative;z-index:5;height:54px;display:flex;align-items:center;gap:8px;padding:0 22px;
+  border-bottom:1px solid #1b2e35;background:linear-gradient(180deg,#0c1a20f2,#081217e8)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:26px;font-family:var(--display);font-size:17px;letter-spacing:2.6px;font-weight:600}
+.brand .glyph{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--teal);transform:rotate(45deg);box-shadow:0 0 14px #4fe3c155}
+.brand .glyph i{width:7px;height:7px;background:var(--teal);display:block}
+.brand em{font-style:normal;color:var(--teal)}
+.tab{position:relative;display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;background:transparent;border:1px solid transparent;color:#9db2b4;border-radius:3px;
+  font-family:var(--display);font-size:13px;letter-spacing:1.6px;text-transform:uppercase}
+.tab span{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.tab:hover{background:#122229;color:#dbe9e5;border-color:#243a42}
+.tab.active{background:#12332f;border-color:#2f7c6c;color:#eafff8;box-shadow:inset 0 0 0 1px #4fe3c122,0 0 20px #4fe3c11a}
+.tab.active span{color:var(--teal)}
+.bar-meta{margin-left:auto;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.9px;color:var(--dim);text-transform:uppercase}
+.bar-meta .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+
+/* screens */
+.screen{display:none;position:relative;z-index:2;height:666px;padding:18px 22px}
+.screen.active{display:block}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:2px;color:var(--teal);text-transform:uppercase}
+.eyebrow.coral{color:var(--coral)}
+.head{height:66px;display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.head h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.02;letter-spacing:.4px}
+.head p{font-size:12.5px;color:var(--muted);margin-top:5px}
+.head .right{text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.7;letter-spacing:.6px}
+
+/* panels */
+.panel{position:relative;border:1px solid var(--line);border-radius:6px;
+  background:linear-gradient(168deg,#102029 0%,#0b171d 55%,#091318 100%);
+  box-shadow:inset 0 1px 0 #ffffff0b,0 16px 34px #00000059}
+.panel::before,.panel::after{content:"";position:absolute;width:9px;height:9px;border:1px solid #4c6d70;opacity:.7;pointer-events:none}
+.panel::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.panel::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.p-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase}
+
+/* ============ SHOP ============ */
+.shop-grid{display:grid;grid-template-columns:894px 336px;gap:14px;height:348px}
+.board{padding:10px 14px;overflow:hidden}
+.board::after{border-color:#8a6e3f}
+.board-bg{position:absolute;inset:38px 0 0;pointer-events:none;opacity:.3;
+  background:
+    radial-gradient(420px 130px at 50% 50%,#4fe3c122,transparent 70%),
+    repeating-linear-gradient(90deg,transparent 0 59px,#527a7544 60px 61px),
+    repeating-linear-gradient(0deg,transparent 0 39px,#527a7540 40px 41px);
+  transform:perspective(700px) rotateX(46deg) scale(1.25);transform-origin:center 85%}
+.board-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.board-top .p-label{color:#a9bcbb}
+.board-top .p-label b{color:var(--gold);letter-spacing:1px}
+.midline{position:absolute;left:50%;top:54px;bottom:14px;width:1px;background:linear-gradient(#f3c96e00,#f3c96e55,#f3c96e00);opacity:.5}
+.row-label{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:1.5px;color:#7f989b;text-transform:uppercase;margin:0 2px 5px}
+.row-label i{width:18px;height:1px;background:#3d5a60;display:block}
+.row-label.back{margin-top:8px}
+.row-label b{color:#c7d6d2;font-weight:500}
+.formation{display:flex;justify-content:center;gap:12px;position:relative;z-index:2}
+.formation.front{width:404px;margin:0 auto}
+.formation.back{width:606px;margin:0 auto}
+.ucard{position:relative;width:190px;height:134px;padding:7px 9px;border:1px solid #33505a;border-radius:4px;
+  background:linear-gradient(165deg,#152a32 0%,#0d1c23 70%);display:flex;flex-direction:column;
+  box-shadow:inset 0 1px 0 #ffffff10,0 8px 16px #00000045;transition:.18s;overflow:hidden}
+.ucard:hover{transform:translateY(-2px);border-color:#5c8488;box-shadow:0 12px 24px #00000066}
+.ucard::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--tc)}
+.ucard.power{--tc:var(--power)} .ucard.speed{--tc:var(--speed)} .ucard.technique{--tc:var(--technique)}
+.ucard .glow{position:absolute;right:-26px;top:18px;width:110px;height:110px;border-radius:50%;
+  background:radial-gradient(circle,var(--tc),transparent 65%);opacity:.13;pointer-events:none}
+.uc-head{display:flex;justify-content:space-between;align-items:baseline;position:relative}
+.uname{font-family:var(--display);font-size:16px;letter-spacing:.5px;font-weight:600}
+.ustars{font-size:9px;letter-spacing:1px;color:var(--gold)}
+.utype{font-family:var(--mono);font-size:9px;letter-spacing:1.3px;color:var(--tc);text-transform:uppercase;margin-top:1px}
+.uart{height:40px;margin:2px 0 1px;color:var(--tc)}
+.uart svg{height:40px;width:100%;display:block}
+.ustats{display:flex;gap:12px;font-family:var(--mono);font-size:11px;margin-top:auto}
+.ustats i{font-style:normal;color:#8ea4a5;font-size:9px;letter-spacing:1px;display:block}
+.ustats span b{font-weight:600;color:#f2f7f2}
+.uskill{font-family:var(--mono);font-size:8.4px;letter-spacing:.4px;color:#c8b184;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.uslot{position:absolute;right:7px;top:30px;font-family:var(--mono);font-size:8px;letter-spacing:1px;color:#7d9498;
+  border:1px solid #37525a;padding:2px 5px;border-radius:2px;background:#0a171d}
+.uslot.front{color:#f3c96e;border-color:#6d5a34;background:#241f12}
+.ucard button{width:100%;margin-top:3px;padding:2px;font-family:var(--mono);font-size:8.2px;letter-spacing:1.1px;background:#12252b;border-color:#2e4a52}
+.ucard button:hover{border-color:var(--teal)}
+
+.bench{display:grid;grid-template-columns:150px repeat(6,1fr);gap:8px;align-items:center;height:86px;padding:9px 14px;margin-top:12px}
+#bench{display:contents}
+.bench .b-label{font-family:var(--mono);font-size:9.5px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;line-height:1.6}
+.bench .b-label b{display:block;color:#cfe0d9;font-size:11px;letter-spacing:1px;margin-bottom:2px}
+.bslot{height:66px;border:1px dashed #2c444b;border-radius:3px;background:#09141a;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  font-family:var(--mono);font-size:8px;color:#4f6a6e;letter-spacing:1px}
+.bunit{height:66px;border:1px solid #33505a;border-radius:3px;background:linear-gradient(160deg,#142830,#0b1920);padding:4px 6px;display:grid;grid-template-columns:34px 1fr;gap:5px;align-items:center;position:relative}
+.bunit.sel{border-color:var(--gold);box-shadow:0 0 0 1px #f3c96e55,0 0 16px #f3c96e22}
+.bunit .uart{height:34px;margin:0}
+.bunit .uart svg{height:34px}
+.bunit .bn{font-family:var(--display);font-size:11.5px;letter-spacing:.3px}
+.bunit .bm{font-family:var(--mono);font-size:8.8px;color:var(--dim);letter-spacing:.5px}
+.bunit .bacts{display:flex;gap:3px;margin-top:2px}
+.bunit .bacts button{padding:1px 5px;font-size:8.2px;font-family:var(--mono);letter-spacing:.5px;border-radius:2px}
+
+.rail{display:flex;flex-direction:column;gap:9px;height:348px}
+.wallet{display:flex;align-items:flex-end;justify-content:space-between;padding:9px 13px;border:1px solid #5d5334;border-radius:5px;
+  background:linear-gradient(120deg,#23271b,#151d1c 70%);box-shadow:inset 0 1px 0 #f3c96e14}
+.wallet .lab{font-family:var(--mono);font-size:9px;letter-spacing:1.8px;color:#9b9270}
+.wallet .val{font-family:var(--display);font-size:29px;line-height:1;color:var(--gold);letter-spacing:1px}
+.wallet .val small{font-size:11px;letter-spacing:1px;color:#9b9270;margin-left:5px;font-family:var(--mono)}
+.wallet .meta{font-family:var(--mono);font-size:9px;color:#8d8666;text-align:right;line-height:1.7;letter-spacing:.6px}
+
+.syn-panel{padding:9px 11px;flex:0 0 auto}
+.syn-list{display:grid;gap:4px;margin-top:7px}
+.syn{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;font-family:var(--mono);font-size:9.5px;color:#7f9798}
+.syn .nm{letter-spacing:1.2px}
+.syn .pips{display:flex;gap:3px}
+.syn .pips i{width:100%;height:3px;background:#243a40;display:block;border-radius:1px}
+.syn.on{color:#e2efe9}
+.syn.on .pips i{background:var(--tc);box-shadow:0 0 6px var(--tc)}
+.syn .bonus{font-size:8.5px;color:#8aa09f;letter-spacing:.3px}
+
+.offers{flex:1;padding:11px 12px;display:flex;flex-direction:column;min-height:0}
+.offer-list{display:grid;gap:5px;margin-top:8px}
+.offer{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;padding:4px 6px;border:1px solid #2b444c;border-radius:3px;
+  background:linear-gradient(100deg,#11232b,#0a161b);border-left:2px solid var(--tc)}
+.offer.power{--tc:var(--power)} .offer.speed{--tc:var(--speed)} .offer.technique{--tc:var(--technique)}
+.offer .uart{height:34px;margin:0}.offer .uart svg{height:34px}
+.offer .on2{font-family:var(--display);font-size:12px;letter-spacing:.4px;line-height:1.15}
+.offer .om{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.4px}
+.offer .buy{padding:5px 8px;font-family:var(--mono);font-size:9px;letter-spacing:.6px;min-width:70px;background:#1b3b3b;border-color:#3d7a6c;color:#d9fff5}
+.offer .buy:hover:not(:disabled){background:#25564d}
+.offer .buy:disabled{background:#1a2126;border-color:#2c3a3d;color:#6e8083;letter-spacing:0}
+.offer.sold{opacity:.4;border-left-color:#3a4a4d}
+.actions{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:auto}
+.cta{min-height:42px;font-family:var(--display);font-size:13px;letter-spacing:1.8px;text-transform:uppercase;font-weight:600;
+  background:linear-gradient(180deg,#2c8a74,#1a5f53);border:1px solid #62e6c7;color:#fbfffd;box-shadow:0 0 0 1px #4fe3c133,0 10px 26px #1a8f7a3d;grid-column:1/-1}
+.cta:hover:not(:disabled){background:linear-gradient(180deg,#37a68b,#20766a);box-shadow:0 0 0 1px #4fe3c177,0 12px 30px #1aae9259}
+.ghost{min-height:34px;font-family:var(--mono);font-size:9.5px;letter-spacing:1px}
+.footnote{font-family:var(--mono);font-size:8.6px;line-height:1.6;color:#68807f;letter-spacing:.2px}
+.toast{position:absolute;left:22px;bottom:4px;height:18px;font-family:var(--mono);font-size:10px;color:var(--gold);letter-spacing:.5px}
+
+/* ============ BATTLE ============ */
+.battle-head{height:52px}
+.battle-head h1{font-size:26px}
+.battle-grid{display:grid;grid-template-columns:196px 1fr 196px;gap:12px;height:426px}
+.roster{padding:10px 10px 8px;overflow:hidden}
+.roster .team-name{font-family:var(--mono);font-size:9px;letter-spacing:1.6px;text-transform:uppercase}
+.roster.player .team-name{color:var(--teal)} .roster.enemy .team-name{color:var(--coral)}
+.total{display:flex;align-items:baseline;justify-content:space-between;margin-top:5px}
+.total b{font-family:var(--display);font-size:21px;letter-spacing:.5px}
+.total small{font-family:var(--mono);font-size:8.5px;color:var(--dim)}
+.agg{height:4px;background:#020a0e;border-radius:2px;overflow:hidden;margin:5px 0 6px}
+.agg i{display:block;height:100%;background:linear-gradient(90deg,#1e8c78,var(--teal));transition:width .3s}
+.enemy .agg i{background:linear-gradient(90deg,#a34a43,var(--coral))}
+.rrow{display:grid;grid-template-columns:30px 1fr;gap:6px;align-items:center;padding:5px 0;border-top:1px solid #1e323a}
+.rrow .uart{height:28px;margin:0}.rrow .uart svg{height:28px}
+.rrow .rn{font-family:var(--display);font-size:10.5px;letter-spacing:.3px;display:flex;justify-content:space-between;gap:4px}
+.rrow .rstar{color:var(--gold);font-size:7px;letter-spacing:.5px}
+.rbar{height:3px;background:#020a0e;margin:3px 0 2px;border-radius:2px;overflow:hidden}
+.rbar i{display:block;height:100%;background:#44c9a9}
+.enemy .rbar i{background:#e2766b}
+.rrow .rmeta{font-family:var(--mono);font-size:7.6px;color:#7e9497;display:flex;justify-content:space-between;letter-spacing:.2px}
+.rrow.ko{opacity:.34;filter:grayscale(1)}
+.rrow.ko .rn{text-decoration:line-through;text-decoration-color:#ff8f7d}
+.kotag{font-family:var(--mono);font-size:7px;color:#ffb3a6;border:1px solid #84463f;padding:0 3px;border-radius:2px;background:#2a1512}
+
+.arena{position:relative;border:1px solid #2c464d;border-radius:6px;overflow:hidden;
+  background:radial-gradient(600px 260px at 50% 42%,#27423c 0%,#142a2c 48%,#081418 100%);
+  box-shadow:inset 0 0 90px #000000a6,0 18px 40px #00000059}
+.arena .floor{position:absolute;left:-18%;right:-18%;top:44%;bottom:-40%;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 71px,#8fb8a733 72px 73px),
+    repeating-linear-gradient(0deg,transparent 0 45px,#8fb8a72e 46px 47px);
+  transform:perspective(520px) rotateX(52deg);transform-origin:center top;
+  mask-image:linear-gradient(#000 0%,#0008 70%,transparent 100%)}
+.arena .horizon{position:absolute;left:0;right:0;top:28%;height:1px;background:linear-gradient(90deg,transparent,#9fd6c055,transparent);box-shadow:0 0 24px #6fd6b933}
+.arena .haze{position:absolute;inset:0;background:radial-gradient(420px 180px at 50% 46%,#4fe3c114,transparent 70%)}
+.arena .vs{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font-family:var(--display);font-size:58px;letter-spacing:4px;color:#dff2e314;text-shadow:0 0 30px #4fe3c122}
+.arena .stamp{position:absolute;left:12px;top:10px;display:flex;gap:6px;align-items:center;font-family:var(--mono);font-size:8.5px;letter-spacing:1.4px;color:#8fb9ae;
+  border:1px solid #33534f;background:#07161bcc;padding:3px 7px;border-radius:2px}
+.arena .stamp i{width:4px;height:4px;border-radius:50%;background:var(--gold);animation:pulse 1.6s infinite}
+.arena .stamp.done i{background:var(--teal);animation:none}
+@keyframes pulse{50%{opacity:.25}}
+.arena .lane{position:absolute;top:12px;font-family:var(--mono);font-size:8px;letter-spacing:1.4px;color:#71928c}
+.combatant{position:absolute;width:96px;transform:translate(-50%,-50%);text-align:center;z-index:2;transition:filter .2s,opacity .3s}
+.combatant .uart{height:56px;margin:0 0 1px;color:var(--tc);filter:drop-shadow(0 8px 6px #000000aa)}
+.combatant.power{--tc:var(--power)} .combatant.speed{--tc:var(--speed)} .combatant.technique{--tc:var(--technique)}
+.combatant .uart svg{height:56px}
+.combatant .cn{font-family:var(--display);font-size:10.5px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.combatant .cb{height:4px;background:#020a0e;border:1px solid #23393c;margin:2px 6px 1px;position:relative;overflow:hidden;border-radius:1px}
+.combatant .cb i{display:block;height:100%;background:#46caa9;transition:width .25s}
+.combatant.enemy .cb i{background:#e0736a}
+.combatant .ch{font-family:var(--mono);font-size:7.6px;color:#9db2ae;letter-spacing:.2px}
+.combatant.acting{filter:drop-shadow(0 0 10px #f3c96ecc);transform:translate(-50%,-50%) scale(1.06);z-index:4}
+.combatant.target{filter:drop-shadow(0 0 10px #ff8f7dc4);z-index:4}
+.combatant.ko{opacity:.32;filter:grayscale(1)}
+.combatant.ko .uart{filter:none}
+.combatant .ko-badge{position:absolute;top:20px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;
+  color:#ffd9d1;background:#5d211b;border:1px solid #b45c4e;padding:1px 5px;border-radius:2px}
+.combatant::before{content:"";position:absolute;left:50%;top:44px;width:58px;height:14px;transform:translateX(-50%);border:1px solid #6fd9bb44;border-radius:50%;z-index:-1}
+.combatant.enemy::before{border-color:#ff8f7d55}
+
+.battle-foot{display:grid;grid-template-columns:1fr 384px;gap:12px;height:148px;margin-top:12px}
+.logbox{padding:10px 14px;overflow:hidden}
+.logbox h3{font-family:var(--mono);font-size:9px;letter-spacing:1.6px;color:var(--gold);text-transform:uppercase;display:flex;justify-content:space-between}
+.logbox h3 span{color:#738c8c}
+.log-lines{margin-top:7px;display:grid;gap:4px}
+.logline{font-family:var(--mono);font-size:10.8px;color:#b9cdca;display:flex;gap:7px;line-height:1.35}
+.logline em{color:#66827f;font-style:normal;flex:0 0 26px}
+.logline b{color:var(--gold);font-weight:600}
+.logline .dmg{color:#ff9b8b}
+.logline.skill b{color:#8ce9d1}
+.transport{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.t-row{display:flex;gap:6px}
+.t-row button{flex:1;font-family:var(--mono);font-size:9.5px;letter-spacing:1px;padding:8px 4px;min-height:36px}
+.t-row .big{background:linear-gradient(180deg,#2c8a74,#1a5f53);border-color:#62e6c7;color:#fff;font-family:var(--display);letter-spacing:1.6px;font-size:12px}
+.playback-speed{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:1px}
+.playback-speed button{padding:4px 8px;font-size:9px;min-height:26px}
+.playback-speed button.on{border-color:var(--teal);color:var(--teal);background:#153b38}
+.locknote{font-family:var(--mono);font-size:8.4px;line-height:1.5;color:#6f8787;letter-spacing:.2px;margin-top:auto}
+
+/* ============ RESULT ============ */
+.result-grid{display:grid;grid-template-columns:816px 1fr;gap:16px;height:570px}
+.result-main{padding:0;overflow:hidden;display:flex;flex-direction:column;border-color:#4b6a51;
+  background:radial-gradient(700px 300px at 20% 0%,#1c3a2c 0%,#10231f 55%,#0a1719 100%)}
+.result-main.lose{border-color:#7a4a42;background:radial-gradient(700px 300px at 20% 0%,#3a2320 0%,#1d1719 55%,#0c1417 100%)}
+.result-banner{padding:26px 30px 20px;position:relative}
+.result-banner .eyebrow{color:#a8d8bd}
+.result-banner h2{font-family:var(--display);font-size:52px;line-height:.95;letter-spacing:1px;margin:10px 0 6px;color:#f5e2a8;text-shadow:0 0 40px #f3c96e33}
+.result-main.lose h2{color:#ffb4a6}
+.result-banner .sub{font-family:var(--mono);font-size:10.5px;letter-spacing:1.2px;color:#9dbdb0}
+.result-banner .seal{position:absolute;right:26px;top:24px;width:86px;height:86px;border:1px solid #8f7b46;border-radius:50%;display:grid;place-items:center;
+  font-family:var(--display);font-size:11px;letter-spacing:2px;color:#e9cf8b;text-align:center;line-height:1.3;transform:rotate(-8deg);background:#f3c96e0a}
+.result-banner .seal::before{content:"";position:absolute;inset:5px;border:1px dashed #8f7b4655;border-radius:50%}
+.result-stats{display:flex;gap:0;border-top:1px solid #2c4741;border-bottom:1px solid #2c4741;margin:0 30px}
+.rstat{flex:1;padding:10px 0;border-right:1px solid #2c4741}
+.rstat:last-child{border-right:0}
+.rstat span{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:1.3px;color:#7f9c92;text-transform:uppercase}
+.rstat b{font-family:var(--display);font-size:21px;font-weight:600;color:#e9f4ec}
+.result-columns{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:16px 30px;overflow:hidden}
+.result-columns h3{font-family:var(--mono);font-size:9px;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:6px}
+.result-columns .ally h3{color:var(--teal)} .result-columns .foe h3{color:var(--coral)}
+.rline{display:grid;grid-template-columns:26px 1fr auto;gap:7px;align-items:center;padding:4px 0;border-top:1px solid #213733;font-family:var(--mono);font-size:9.5px}
+.rline .uart{height:24px;margin:0}.rline .uart svg{height:24px}
+.rline .who{font-family:var(--display);font-size:11px;letter-spacing:.3px}
+.rline .hp{color:#9db6ab;font-size:8.5px}
+.rline.gone{opacity:.4}
+.rline.gone .who{text-decoration:line-through}
+.result-side{display:flex;flex-direction:column;gap:12px}
+.reward{padding:16px;border-color:#5d5334;background:linear-gradient(160deg,#23271b,#141c1b)}
+.reward h3{font-family:var(--mono);font-size:9.5px;letter-spacing:1.6px;color:#9b9270;text-transform:uppercase}
+.reward .coins{font-family:var(--display);font-size:38px;color:var(--gold);letter-spacing:1px;margin:8px 0 2px}
+.reward .coins small{font-family:var(--mono);font-size:10px;color:#9b9270;letter-spacing:1px}
+.reward p{font-size:11px;color:#a9a58c;line-height:1.6;margin-top:8px}
+.reward button{width:100%;margin-top:8px;font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:8px}
+.await{padding:14px 16px;display:flex;gap:10px;align-items:flex-start;border-color:#4d5c52;background:#0d1a1a}
+.await .mark{font-family:var(--display);font-size:26px;color:var(--gold);line-height:1}
+.await b{font-family:var(--display);font-size:13px;letter-spacing:.5px}
+.await p{font-family:var(--mono);font-size:8.8px;line-height:1.6;color:#8ca09a;margin-top:4px}
+.locked-main{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;text-align:center;padding:30px}
+.locked-main .lock{width:60px;height:60px;border:1px solid #3d5b60;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:20px;color:#6f9094}
+.locked-main h2{font-family:var(--display);font-size:34px;letter-spacing:.5px;color:#c8d8d3}
+.locked-main p{font-family:var(--mono);font-size:10px;line-height:1.7;color:#849c9a;max-width:420px}
+.sign-off{margin-top:auto;padding:10px 30px 16px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:8.4px;letter-spacing:.8px;color:#617b78}
+
+/* Review corrections: dedicated horizontal recruitment dock */
+#shop .head{height:60px}.offers{height:100px;margin-top:8px;padding:8px 12px;display:block}.offer-list{margin-top:5px}.bench{margin-top:8px}.offer-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:7px}.offer{grid-template-columns:32px 1fr;gap:4px;padding:5px}.offer .uart,.offer .uart svg{height:29px}.offer .buy{grid-column:1/-1;padding:3px;min-height:22px}.offer .om{font-size:8.8px;letter-spacing:0}.offer .on2{font-size:13px}.syn{grid-template-columns:78px 1fr auto}.ucard{height:134px}.ucard .uart,.ucard .uart svg{height:30px}.ucard .uart{flex-shrink:0}.ucard .ustats{margin-top:0}.ucard .uname{font-size:16px}.ucard .uskill{font-size:9.6px}.ucard .utype{font-size:9.2px;letter-spacing:.7px}.ucard button{min-height:20px}.arena .stamp{top:auto;bottom:12px}.combatant .uart,.combatant .uart svg{height:62px;min-height:62px}.combatant .cn{font-size:13px}.combatant .ch{font-size:9px}.rrow{padding:10px 0}.rrow .rn{font-size:12px}.rrow .rmeta{font-size:8.6px;color:#8fa5a5}.rrow .uart,.rrow .uart svg{height:38px}.rrow{grid-template-columns:36px 1fr}.locknote{font-size:10px}.bar-meta{font-size:9.6px;color:#82999b}.combatant .ko-badge{z-index:5}.syn .pips i{box-shadow:none}.syn .bonus{font-size:9.4px;color:#93a8a4}.syn .nm{font-size:10.5px}.head .right{color:#9bb2b2}.toast{bottom:0;font-size:10px}.screen .head p{max-width:750px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.shop-grid{grid-template-columns:886px 336px;height:390px}.rail{height:390px}.ucard{height:155px;flex:none}.ucard .ustats{line-height:1.1}.ucard .uskill{margin-top:1px}
+.head h1{line-height:1}.head p{line-height:1.3}.battle-foot{height:130px}.head p{font-size:12px}.ucard .glow{pointer-events:none}.bench{height:72px}.bslot,.bunit{height:54px}.bunit{padding:2px 5px}.offers{height:96px}.offer{height:74px}.board-top{margin-bottom:4px}.row-label.back{margin-top:6px}
+
+.demo-disclaimer{position:absolute;bottom:1px;right:22px;font:9px var(--mono);color:#a5b3a7}.ucard .uskill{flex-shrink:0}.ucard .glow{width:70px;height:70px;right:0;top:35px}.syn .pips i{background:#243a40}.syn.on .pips i:nth-child(-n+2){background:var(--tc)}
+
+.ucard .utier{position:absolute;right:8px;top:8px;font:8.5px var(--mono);letter-spacing:.8px;padding:1px 4px;border:1px solid #3c565d;border-radius:2px;color:#9fb3b3}
+.ucard.t2{border-color:#4a6a70}.ucard.t2 .utier{color:#bfe6da;border-color:#3f7a6c}
+.ucard.t3{border-color:#7d6a3e;box-shadow:inset 0 1px 0 #ffffff10,0 8px 22px #00000066,0 0 0 1px #f3c96e14}.ucard.t3 .utier{color:#f5d99a;border-color:#8a6f3c;background:#2a2415}
+.ucard .uc-body{display:grid;grid-template-columns:68px 1fr;gap:8px;align-items:center;flex:1;min-height:0}
+.ucard .uc-body .uart{height:64px;margin:0}.ucard .uc-body .uart svg{height:64px}
+.ucard .uc-stats{display:grid;gap:2px}
+.ucard .uc-stats span{display:flex;justify-content:space-between;align-items:baseline;font:10px var(--mono);border-bottom:1px dotted #2b444c;padding-bottom:1px}
+.ucard .uc-stats i{font-style:normal;color:#8ea4a5;font-size:8.8px;letter-spacing:1px}
+.ucard .uc-stats b{font-size:12px}
+.ucard .uc-skill{font:9.2px var(--mono);color:#c9b184;letter-spacing:.1px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ucard .uc-body,.ucard .uc-skill,.ucard .uc-stats{position:relative;z-index:2}
+.ucard .uname{padding-right:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ucard .glow{width:96px;height:96px;right:-6px;top:30px;opacity:.16}
+.demo-disclaimer{max-width:520px;text-align:right;line-height:1.2}
+
+/* Final viewport fit and readability correction */
+#shop.screen{padding-top:14px}
+.shop-grid{height:376px}
+.rail{height:376px}
+.ucard{height:148px}
+.bench{height:64px;margin-top:6px}
+.bslot,.bunit{height:46px}
+.offers{height:88px;margin-top:6px}
+.offer{height:64px}
+.offer-list{margin-top:3px}
+.head{height:62px}
+.head p{font-size:12px}
+.board{padding-top:8px}
+.board-top{margin-bottom:2px}
+.row-label.back{margin-top:3px}
+.formation{gap:12px}
+.formation.front{width:404px}
+.formation.back{width:606px}
+.ucard .uc-body .uart,.ucard .uc-body .uart svg{height:56px}
+.ucard .uc-body{grid-template-columns:61px 1fr;gap:6px}
+.ucard .uc-skill{font-size:9px}
+.ucard .uc-stats span{font-size:9px}
+.ucard .uc-stats b{font-size:11px}
+.ucard button{font-size:8px;padding:1px;min-height:17px}
+.bunit .uart,.bunit .uart svg{height:28px}
+.bunit .bn{font-size:10px}
+.bunit .bm{font-size:7.8px}
+.bunit .bacts button{font-size:7px}
+.bslot{font-size:7.5px}
+.offer .uart,.offer .uart svg{height:25px}
+.offer .on2{font-size:11px}
+.offer .om{font-size:7.4px}
+.offer .buy{font-size:8px;min-height:18px;padding:2px}
+.offers .p-label{font-size:8.5px}
+.bench .b-label{font-size:8.5px}
+.wallet .meta{color:#aba17e}
+.syn{min-height:31px}
+.syn .bonus{color:#a4b7b1}
+.demo-disclaimer{bottom:3px;right:16px;font-size:8px;max-width:430px}
+.toast{bottom:3px}
+.result-grid{height:560px}
+</style></head>
+<body><div class="viewport" id="viewport"><div class="canvas" id="canvas">
+
+<header class="topbar">
+  <div class="brand"><span class="glyph"><i></i></span>TINY <em>LEGION</em></div>
+  <button class="tab active" data-tab="shop"><span>01</span>Command Deck</button>
+  <button class="tab" data-tab="battle"><span>02</span>Arena</button>
+  <button class="tab" data-tab="result"><span>03</span>Hasil</button>
+  <div class="bar-meta"><span class="dot"></span><span>Design preview · v3 · belum disetujui</span></div>
+</header>
+
+<!-- ============ SHOP ============ -->
+<section id="shop" class="screen active">
+  <div class="head">
+    <div>
+      <div class="eyebrow">Preparation · Arena Kampus / Ronde 2</div>
+      <h1>Susun lima. Kunci formasi.</h1>
+      <p>Dua unit depan menahan target. Tiga unit belakang menembak dari aman.</p>
+    </div>
+    <div class="right">
+      BENCH <span id="bench-count">2</span>/6 · LINEUP 5/5<br>
+      SEMUA OFFER 1★ · HARGA DARI CARDDATA
+    </div>
+  </div>
+
+  <div class="shop-grid">
+    <div class="panel board">
+      <div class="board-bg"></div><div class="midline"></div>
+      <div class="board-top">
+        <div class="p-label"><b>Formasi tempur</b><span>klik unit bench, lalu slot</span></div>
+        <div class="p-label">5 / 5 SLOT TERISI</div>
+      </div>
+      <div class="row-label"><i></i><b>Garis depan</b> / 2 unit · menahan damage</div>
+      <div class="formation front" id="lineup-front"></div>
+      <div class="row-label back"><i></i><b>Garis belakang</b> / 3 unit · damage utama</div>
+      <div class="formation back" id="lineup-back"></div>
+    </div>
+
+    <aside class="rail">
+      <div class="wallet">
+        <div><div class="lab">SALDO</div><div class="val" id="coins">12<small>KOIN</small></div></div>
+        <div class="meta">MENANG +6<br>KALAH +3<br>JUAL = NILAI UNIT</div>
+      </div>
+      <div class="panel syn-panel">
+        <div class="p-label"><span>Resonansi tim</span><span id="syn-count">2 AKTIF</span></div>
+        <div class="syn-list" id="synergies"></div>
+      </div>
+      <div class="actions">
+        <button class="cta" id="start">Masuk arena</button>
+        <button class="ghost" id="reroll">REROLL · 1</button>
+        <button class="ghost" id="reset-shop">RESET</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="panel bench">
+    <div class="b-label"><b>Bench</b>6 slot · pilih lalu tukar</div>
+    <div id="bench"></div>
+  </div>
+  <div class="panel offers">
+    <div class="p-label"><span>Rekrut / 5 offer</span><span>SEMUA 1★ · HARGA CARDDATA · BELI UNTUK MERGE</span></div>
+    <div class="offer-list" id="offers"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</section>
+
+<!-- ============ BATTLE ============ -->
+<section id="battle" class="screen">
+  <div class="head battle-head">
+    <div>
+      <div class="eyebrow">Live replay · 5 vs 5 · deterministik</div>
+      <h1>Kontak di garis depan.</h1>
+    </div>
+    <div class="right">
+      AKSI <b id="action" style="color:#eaf2ee">0 / 0</b><br>
+      <span id="phase">SIAP · HASIL TERKUNCI</span>
+    </div>
+  </div>
+  <div class="battle-grid">
+    <aside class="panel roster player" id="player-roster"></aside>
+    <main class="arena" id="arena">
+      <div class="floor"></div><div class="horizon"></div><div class="haze"></div><div class="vs">VS</div>
+      <div class="stamp" id="arena-stamp"><i></i><span>REPLAY ILUSTRATIF</span></div>
+      <div class="lane" style="left:14px">GARIS DEPAN →</div>
+      <div class="lane" style="right:14px">← GARIS DEPAN</div>
+      <div id="actors"></div>
+    </main>
+    <aside class="panel roster enemy" id="enemy-roster"></aside>
+  </div>
+  <div class="battle-foot">
+    <div class="panel logbox">
+      <h3>Combat log <span id="log-counter">0 EVENT</span></h3>
+      <div class="log-lines" id="event-log"></div>
+    </div>
+    <div class="panel transport">
+      <div class="t-row"><button class="big" id="play">PUTAR</button><button id="restart">ULANG</button><button id="skip">LEWATI</button></div>
+      <div class="t-row" style="align-items:center">
+        <div class="playback-speed">SPEED
+          <button data-speed="1" class="on">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
+        </div>
+        <button id="view-result" style="flex:0 0 auto;margin-left:auto;min-height:26px;padding:4px 9px;font-size:8.6px">HASIL TERKUNCI</button>
+      </div>
+      <p class="locknote">Pemenang tidak ditampilkan sebelum unit KO terakhir atau replay selesai. Skip menjalankan sisa event, bukan hasil karangan.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULT ============ -->
+<section id="result" class="screen">
+  <div class="head">
+    <div>
+      <div class="eyebrow" id="result-eyebrow">After action · report</div>
+      <h1 id="result-title">Hasil belum tersedia.</h1>
+      <p id="result-sub">Selesaikan replay untuk membuka ringkasan.</p>
+    </div>
+    <div class="right" id="result-right">RESULT GATE / TERKUNCI</div>
+  </div>
+  <div id="result-body"></div>
+</section>
+
+<div class="demo-disclaimer">ILUSTRASI DESAIN · COMBAT DRAFT, BUKAN ENGINE</div></div></div>
+
+<script>
+'use strict';
+/* Identity, cost, base stats, init, range, type and skill mirror scripts/card_data.gd exactly.
+   Combat HP/ATK and all resolution numbers are DRAFT illustration, not engine output. */
+const CARDS = [{"id": "drone", "name": "Drone", "tier": 1, "cost": 1, "hp": 3, "atk": 1, "init": 6, "range": 1, "type": "speed", "skill": "overclock"}, {"id": "bot", "name": "Bot", "tier": 1, "cost": 2, "hp": 15, "atk": 2, "init": 3, "range": 1, "type": "power", "skill": "bulwark"}, {"id": "sniper", "name": "Sniper", "tier": 1, "cost": 2, "hp": 6, "atk": 4, "init": 5, "range": 3, "type": "technique", "skill": "marksman"}, {"id": "blade", "name": "Blade", "tier": 2, "cost": 3, "hp": 5, "atk": 5, "init": 6, "range": 1, "type": "speed", "skill": "cleave"}, {"id": "guard", "name": "Guard", "tier": 2, "cost": 4, "hp": 31, "atk": 3, "init": 2, "range": 1, "type": "power", "skill": "fortress"}, {"id": "artillery", "name": "Artillery", "tier": 2, "cost": 4, "hp": 7, "atk": 5, "init": 4, "range": 3, "type": "technique", "skill": "barrage"}, {"id": "titan", "name": "Titan", "tier": 3, "cost": 6, "hp": 35, "atk": 4, "init": 1, "range": 1, "type": "power", "skill": "unbreakable"}, {"id": "bomber", "name": "Bomber", "tier": 3, "cost": 6, "hp": 10, "atk": 6, "init": 3, "range": 3, "type": "technique", "skill": "demolition"}];
+const DB = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const SKILL_LABEL = {overclock:'OVERCLOCK',bulwark:'BULWARK',marksman:'MARKSMAN',cleave:'CLEAVE',fortress:'FORTRESS',barrage:'BARRAGE',unbreakable:'UNBREAKABLE',demolition:'DEMOLITION'};
+const SKILL_NOTE = {overclock:'aksi ganda',bulwark:'perisai 35%',marksman:'tembus ×2.2',cleave:'×1.3 + bleed',fortress:'−40% damage',barrage:'3 tembakan',unbreakable:'heal 25% + last stand',demolition:'×1.4 + burn'};
+const $ = s => document.querySelector(s);
+const money = n => n.toLocaleString('id-ID');
+
+/* ---------- hero art: one distinct silhouette per CardData id ---------- */
+const ART = {
+drone:`<path d="M46 52h28l12 16-12 16H46L34 68z"/><circle cx="60" cy="68" r="8"/><path d="M46 52 28 36M74 52l18-16M46 84 28 100M74 84l18 16"/><g class="rot"><ellipse cx="22" cy="30" rx="15" ry="3.5"/><ellipse cx="98" cy="30" rx="15" ry="3.5"/><ellipse cx="22" cy="106" rx="15" ry="3.5"/><ellipse cx="98" cy="106" rx="15" ry="3.5"/><path d="M18 30h8M94 30h8M18 106h8M94 106h8"/></g>`,
+bot:`<rect x="38" y="44" width="44" height="42" rx="4"/><rect x="49" y="22" width="22" height="21" rx="3"/><path d="M54 32h12"/><path d="M38 50H20v30h18M82 50h18v30H82M48 86v16m24-16v16M38 58h44"/><circle cx="60" cy="66" r="6"/><path d="M28 44l-6-8m70 8 6-8"/>`,
+sniper:`<path d="M50 44h20l7 34H43z"/><path d="M52 22h16v20H52z"/><path d="M60 18v-8"/><path d="M44 78 34 104m26-26 6 26M69 46h33v6H69"/><path d="M92 40h9v18h-9"/><circle cx="84" cy="35" r="5"/><path d="M56 52l-6 18"/>`,
+blade:`<path d="M46 42h28l9 38H37z"/><path d="M52 20h16v20H52z"/><path d="M60 20 52 8l8 4 8-4-8 12"/><path d="M46 56 24 34 18 12l24 16 12 18M74 56l22-22 6-22-24 16-12 18"/><path d="M45 80 36 106m26-26 10 26"/><path d="M30 18l12 26M90 18 78 44"/>`,
+guard:`<rect x="38" y="22" width="24" height="20" rx="2"/><path d="M42 32h16"/><path d="M42 42h36v42H42z"/><path d="M30 46h12v34H30m48-34h12v34H78"/><path d="M47 84 40 106m33-22 6 22"/><path d="M20 42h18v44H20zM14 52h6v24h-6"/><path d="M60 58h18v18H60z"/>`,
+artillery:`<path d="M28 46h50l12 26H18z"/><rect x="34" y="32" width="38" height="18" rx="4"/><path d="M46 34 34 8l9-3 14 29M64 34 76 6l10 3-14 25"/><circle cx="30" cy="80" r="7"/><circle cx="52" cy="80" r="7"/><circle cx="74" cy="80" r="7"/><path d="M22 92h68"/><path d="M72 40h16v8H72"/>`,
+titan:`<path d="M38 40h44l10 40H28z"/><rect x="46" y="16" width="28" height="22" rx="2"/><path d="M46 22 34 8l14 6 12-10 12 10 14-6-12 14"/><path d="M38 46H14v38h24m44-38h24v38H82"/><path d="M40 80 30 106h18l4-20m28-6 10 26H72l-4-20"/><path d="M50 56h20v14H50z"/><circle cx="60" cy="63" r="4"/>`,
+bomber:`<circle cx="60" cy="58" r="26"/><rect x="48" y="20" width="24" height="16" rx="5"/><path d="M54 28h8"/><circle cx="26" cy="66" r="13"/><circle cx="94" cy="66" r="13"/><path d="M26 53v-7m68 7v-7M50 82 44 100m26-18 6 18M18 66h-6m84 0h6"/><path d="M48 58a12 12 0 0 1 24 0"/>`
+};
+function art(id){
+  const c = DB[id], tc = `var(--${c.type})`;
+  return `<div class="uart" style="color:${tc}"><svg viewBox="0 0 120 120" role="img" aria-label="${c.name}">
+    <g fill="${tc}" fill-opacity=".16" stroke="${tc}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">${ART[id]}</g>
+  </svg></div>`;
+}
+
+/* ---------- state ---------- */
+let uid = 0;
+const mk = (id, stars=1) => ({uid:'u'+(++uid), id, stars});
+let shop, combat, timer=null, speed=1;
+const lineupOf = ids => ids.map(id => mk(id));
+
+function synergyOf(units){
+  const out = {};
+  for (const t of ['power','speed','technique']) out[t] = new Set(units.filter(u=>DB[u.id].type===t).map(u=>u.id)).size;
+  return out;
+}
+// Draft derivation: max HP 30 + hp*6, atk 6 + atk*4, stars x1/1.4/1.8, synergy bonus.
+function statsOf(u, team){
+  const c = DB[u.id], syn = synergyOf(team), mul = [1,1.4,1.8][u.stars-1];
+  const hpB = syn.power>=4?1.25:syn.power>=2?1.12:1;
+  const atkB = syn.technique>=4?1.30:syn.technique>=2?1.15:1;
+  return {max:Math.round((30+c.hp*6)*mul*hpB), atk:Math.round((6+c.atk*4)*mul*atkB)};
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; clearTimeout(toast._t); toast._t=setTimeout(()=>{ if(t.textContent===msg) t.textContent=''; },4200); }
+
+function resetShop(){
+  stopClock(); uid = 0;
+  shop = {coins:12, lineup:lineupOf(['bot','guard','drone','sniper','bomber']),
+    bench:[mk('drone'), mk('artillery')], offers:['drone','blade','sniper','bot','bomber'], selected:null};
+  renderShop(); resetCombat();
+}
+
+/* ---------- shop actions ---------- */
+function mergeAll(){
+  let merged = true, note = '';
+  while (merged){
+    merged = false;
+    const all = [...shop.lineup, ...shop.bench];
+    for (const u of all){
+      if (u.stars >= 3) continue;
+      const group = all.filter(v => v.id === u.id && v.stars === u.stars);
+      if (group.length < 3) continue;
+      const keep = group[0], drop = new Set(group.slice(1,3).map(v=>v.uid));
+      keep.stars++;
+      shop.lineup = shop.lineup.filter(v=>!drop.has(v.uid));
+      shop.bench = shop.bench.filter(v=>!drop.has(v.uid));
+      note = `${DB[u.id].name} merge ke ${keep.stars}★.`;
+      merged = true; break;
+    }
+  }
+  return note;
+}
+function buy(i){
+  const id = shop.offers[i]; if (!id) return;
+  const c = DB[id];
+  if (shop.bench.length >= 6) return toast('Bench penuh. Jual atau tukar dulu.');
+  if (shop.coins < c.cost) return toast(`Koin kurang: butuh ${c.cost}, ada ${shop.coins}.`);
+  shop.coins -= c.cost; shop.bench.push(mk(id));
+  shop.offers[i] = null;
+  const merged = mergeAll();
+  toast(merged || `${c.name} masuk bench.`);
+  renderShop(); resetCombat();
+}
+function sell(uidStr){
+  const u = shop.bench.find(x=>x.uid===uidStr); if (!u) return;
+  const value = DB[u.id].cost * Math.pow(3, u.stars-1);
+  shop.coins += value;
+  shop.bench = shop.bench.filter(x=>x.uid!==uidStr);
+  if (shop.selected === uidStr) shop.selected = null;
+  toast(`${DB[u.id].name} dijual +${value} koin.`);
+  renderShop(); resetCombat();
+}
+function swapSlot(i){
+  if (!shop.selected) return toast('Pilih unit bench dulu, lalu klik slot formasi.');
+  const n = shop.bench.findIndex(u=>u.uid===shop.selected);
+  if (n < 0) { shop.selected = null; return renderShop(); }
+  const out = shop.lineup[i];
+  shop.lineup[i] = shop.bench[n];
+  shop.bench[n] = out;
+  shop.selected = null;
+  toast('Formasi ditukar. Replay direset ke lineup baru.');
+  renderShop(); resetCombat();
+}
+function reroll(){
+  if (shop.coins < 1) return toast('Koin kurang untuk reroll.');
+  shop.coins -= 1;
+  shop.offers = Array.from({length:5}, () => CARDS[Math.floor(Math.random()*CARDS.length)].id);
+  toast('Offer baru. Semua unit 1★.');
+  renderShop();
+}
+
+/* ---------- shop render ---------- */
+function unitCard(u, i){
+  const c = DB[u.id], s = statsOf(u, shop.lineup);
+  return `<article class="ucard ${c.type} t${c.tier}" data-slot="${i}">
+    <div class="glow"></div>
+    <div class="uc-head"><span class="uname">${c.name}</span><span class="ustars">${'★'.repeat(u.stars)}</span></div>
+    <span class="utier">T${c.tier}</span>
+    <div class="utype">${c.type} · ${c.range > 1 ? 'RANGED' : 'MELEE'} · ${i<2?'DEPAN':'BELAKANG'} ${i+1}</div>
+    <div class="uc-body">${art(u.id)}<div class="uc-stats">
+      <span><i>HP</i><b>${s.max}</b></span><span><i>ATK</i><b>${s.atk}</b></span><span><i>INIT</i><b>${c.init}</b></span></div></div>
+    <div class="uc-skill">${SKILL_LABEL[c.skill]} · ${SKILL_NOTE[c.skill]}</div>
+    <button data-swap="${i}">TUKAR SLOT ${i+1}</button>
+  </article>`;
+}
+function renderShop(){
+  const syn = synergyOf(shop.lineup);
+  $('#coins').innerHTML = `${money(shop.coins)}<small>KOIN</small>`;
+  $('#bench-count').textContent = shop.bench.length;
+  $('#lineup-front').innerHTML = [0,1].map(i=>unitCard(shop.lineup[i], i)).join('');
+  $('#lineup-back').innerHTML = [2,3,4].map(i=>unitCard(shop.lineup[i], i)).join('');
+  $('#bench').innerHTML = Array.from({length:6}, (_,i)=>{
+    const u = shop.bench[i];
+    if (!u) return '<div class="bslot">KOSONG</div>';
+    return `<div class="bunit ${shop.selected===u.uid?'sel':''}">${art(u.id)}<div>
+      <div class="bn">${DB[u.id].name} <span style="color:#f3c96e;font-size:8px">${'★'.repeat(u.stars)}</span></div>
+      <div class="bm">${DB[u.id].type} · jual ${DB[u.id].cost*Math.pow(3,u.stars-1)}</div>
+      <div class="bacts"><button data-select="${u.uid}">${shop.selected===u.uid?'DIPILIH':'PILIH'}</button><button data-sell="${u.uid}">JUAL</button></div>
+    </div></div>`;
+  }).join('');
+  $('#offers').innerHTML = shop.offers.map((id,i)=>{
+    if (!id) return '<div class="offer sold"><div class="uart"></div><div><div class="on2">Terjual</div><div class="om">REROLL UNTUK STOK BARU</div></div><button class="buy" disabled>HABIS</button></div>';
+    const c = DB[id];
+    const why = shop.coins < c.cost ? 'KOIN KURANG' : shop.bench.length >= 6 ? 'BENCH PENUH' : '';
+    return `<div class="offer ${c.type}">${art(id)}
+      <div><div class="on2">${c.name}</div><div class="om">${c.type.toUpperCase()} · T${c.tier} · ${SKILL_LABEL[c.skill]}</div></div>
+      <button class="buy" data-buy="${i}" ${why?'disabled title="'+why+'"':''}>${why || 'BELI · '+c.cost}</button></div>`;
+  }).join('');
+  $('#synergies').innerHTML = ['power','speed','technique'].map(t=>{
+    const n = syn[t], on = n >= 2, tier2 = n >= 4;
+    const bonus = t==='power' ? '+12% HP tim' : t==='speed' ? '+8 gauge awal' : '+15% ATK tim';
+    return `<div class="syn ${on?'on':''}" style="--tc:var(--${t})">
+      <span class="nm" style="color:${on?'var(--'+t+')':'#7f9798'}">${t.toUpperCase()}</span>
+      <span class="pips"><i></i><i></i><i></i><i></i></span>
+      <span class="bonus">${n}/2 ${on?'ON':'—'}${tier2?' · T2':''}</span>
+      <span class="bonus" style="grid-column:2/-1;color:#708987;margin-top:-3px">${bonus}${on?' · aktif':' · butuh '+(2-n)+' lagi'}</span>
+    </div>`;
+  }).join('');
+  $('#syn-count').textContent = Object.values(syn).filter(n=>n>=2).length + ' AKTIF';
+  $('#reroll').disabled = shop.coins < 1;
+  $('#start').disabled = shop.lineup.filter(Boolean).length !== 5;
+}
+
+/* ---------- combat: deterministic illustrative resolver ---------- */
+function resetCombat(){
+  stopClock();
+  const player = shop.lineup.map((u,i)=>({...u, ...statsOf(u, shop.lineup), side:'player', slot:i}));
+  const foeBase = ['titan','blade','drone','artillery','guard'].map(id=>mk(id));
+  const enemy = foeBase.map((u,i)=>({...u, ...statsOf(u, foeBase), side:'enemy', slot:i}));
+  const units = [...player, ...enemy].map(u=>({...u, hp:u.max, energy:0, shield:0, guard:0, bleed:0, burn:0, lastStand:false, lastStandUsed:false, dealt:0, taken:0}));
+  combat = {units, events:[], index:0, done:false, playing:false, winner:null, last:null, history:[]};
+  resolve(units);
+  renderCombat(); renderResult();
+}
+function alive(list, side){ return list.filter(u=>u.side===side && u.hp>0); }
+function totals(side){
+  const list = combat.units.filter(u=>u.side===side);
+  return {hp:list.reduce((n,u)=>n+Math.max(0,u.hp),0), max:list.reduce((n,u)=>n+u.max,0), alive:list.filter(u=>u.hp>0).length};
+}
+function damage(actor, target, raw, opts={}){
+  let dmg = Math.round(raw);
+  if (!opts.pierce && target.shield > 0){
+    const absorbed = Math.min(target.shield, dmg);
+    target.shield -= absorbed; dmg -= absorbed;
+  }
+  if (target.guard > 0 && dmg > 0) dmg = Math.round(dmg*0.6);
+  dmg = Math.max(0, dmg);
+  if (dmg > 0 && target.lastStand && target.hp - dmg <= 0 && !target.lastStandUsed){
+    dmg = Math.max(0, target.hp - 1); target.lastStandUsed = true;
+  }
+  target.hp = Math.max(0, target.hp - dmg);
+  target.taken += dmg;
+  if (target.hp === 0) target.energy = 0;
+  return dmg;
+}
+function resolve(units){
+  const events = [];
+  const order = [...units].sort((a,b)=>DB[b.id].init-DB[a.id].init || a.slot-b.slot || a.side.localeCompare(b.side));
+  let turn = 0;
+  const logEvent = ev => events.push({n:events.length+1, ...ev, state:JSON.parse(JSON.stringify(units))});
+  while (events.length < 150){
+    if (!alive(units,'player').length || !alive(units,'enemy').length) break;
+    const actor = order[turn % order.length]; turn++;
+    if (actor.hp <= 0) continue;
+    for (const dot of ['bleed','burn']){
+      if (actor[dot] > 0 && actor.hp > 0){
+        const d = Math.min(actor.hp, Math.max(1, Math.round(actor[dot])));
+        actor.hp -= d; actor.taken += d; actor[dot]--;
+        logEvent({actor:actor.uid, target:actor.uid, kind:'dot', amount:d, hp:actor.hp, energy:actor.energy, text:`${DB[actor.id].name} ${dot.toUpperCase()} −${d} HP`});
+        if (actor.hp === 0) logEvent({actor:actor.uid, target:actor.uid, kind:'ko', amount:0, hp:0, energy:0, text:`${DB[actor.id].name} KO · ${dot}`});
+      }
+    }
+    if (actor.hp <= 0) continue;
+    if (actor.guard > 0) actor.guard--;
+    actor.energy = Math.min(100, actor.energy + 25);
+    const foes = alive(units, actor.side === 'player' ? 'enemy' : 'player');
+    if (!foes.length) break;
+    const front = foes.filter(u=>u.slot < 2);
+    const target = (front.length ? front : foes).sort((a,b)=>a.hp-b.hp || a.slot-b.slot)[0];
+    const c = DB[actor.id];
+    const cast = actor.energy >= 100;
+    if (cast) actor.energy = 0;
+    const hits = [];
+    if (!cast) hits.push(['hit', actor.atk]);
+    else if (c.skill === 'overclock') hits.push(['hit', Math.round(actor.atk*1.4)], ['hit', Math.round(actor.atk*0.7)]);
+    else if (c.skill === 'bulwark'){
+      actor.shield = Math.round(actor.max*0.35);
+      logEvent({actor:actor.uid, target:actor.uid, kind:'shield', amount:actor.shield, hp:actor.hp, energy:actor.energy, text:`${DB[actor.id].name} cast BULWARK · perisai ${actor.shield}`});
+      continue;
+    }
+    else if (c.skill === 'marksman') hits.push(['pierce', Math.round(actor.atk*2.2*(DB[target.id].type==='power'?1.25:1))]);
+    else if (c.skill === 'cleave'){ hits.push(['hit', Math.round(actor.atk*1.3)]); actor.pendingBleed = 4; }
+    else if (c.skill === 'fortress'){
+      actor.guard = 3; actor.shield = Math.round(actor.max*0.2);
+      logEvent({actor:actor.uid, target:actor.uid, kind:'shield', amount:actor.shield, hp:actor.hp, energy:actor.energy, text:`${DB[actor.id].name} cast FORTRESS · −40% damage 3 aksi`});
+      continue;
+    }
+    else if (c.skill === 'barrage') hits.push(['hit', Math.round(actor.atk*0.6)], ['hit', Math.round(actor.atk*0.6)], ['hit', Math.round(actor.atk*0.6)]);
+    else if (c.skill === 'unbreakable'){
+      const heal = Math.round(actor.max*0.25);
+      actor.hp = Math.min(actor.max, actor.hp + heal); actor.bleed = 0; actor.burn = 0; actor.lastStand = true;
+      logEvent({actor:actor.uid, target:actor.uid, kind:'heal', amount:heal, hp:actor.hp, energy:actor.energy, text:`${DB[actor.id].name} cast UNBREAKABLE · +${heal} HP`});
+      continue;
+    }
+    else if (c.skill === 'demolition'){ hits.push(['hit', Math.round(actor.atk*1.4)]); actor.pendingBurn = Math.round(target.max*0.08); }
+    for (const [mode, raw] of hits){
+      if (target.hp <= 0) break;
+      const dealt = damage(actor, target, raw, {pierce:mode==='pierce'});
+      actor.dealt += dealt;
+      logEvent({actor:actor.uid, target:target.uid, kind:cast?'skill':'attack', amount:dealt, hp:target.hp, energy:actor.energy, text:`${DB[actor.id].name} ${cast?SKILL_LABEL[c.skill]:'hit'} ${DB[target.id].name} −${dealt} HP${mode==='pierce'?' · tembus':''}`});
+      if (target.hp === 0) logEvent({actor:actor.uid, target:target.uid, kind:'ko', amount:0, hp:0, energy:0, text:`${DB[target.id].name} KO`});
+    }
+    if (actor.pendingBleed){ target.bleed = Math.max(target.bleed, actor.pendingBleed); actor.pendingBleed = 0; }
+    if (actor.pendingBurn){ target.burn = Math.max(target.burn, actor.pendingBurn); actor.pendingBurn = 0; }
+    target.energy = Math.min(100, target.energy + 10);
+  }
+  const p = units.filter(u=>u.side==='player'), e = units.filter(u=>u.side==='enemy');
+  const pAlive = p.filter(u=>u.hp>0).length, eAlive = e.filter(u=>u.hp>0).length;
+  let winner;
+  if (pAlive && !eAlive) winner = 'player';
+  else if (eAlive && !pAlive) winner = 'enemy';
+  else {
+    const pr = p.reduce((n,u)=>n+u.hp,0)/p.reduce((n,u)=>n+u.max,0);
+    const er = e.reduce((n,u)=>n+u.hp,0)/e.reduce((n,u)=>n+u.max,0);
+    winner = pr===er ? 'draw' : pr>er ? 'player' : 'enemy';
+  }
+  combat.events = events;
+  combat.previewWinner = winner;
+  combat.units = units.map(u=>({...u, hp:u.max, energy:0, shield:0, guard:0, bleed:0, burn:0, lastStand:false, lastStandUsed:false, dealt:0, taken:0}));
+  combat.initial = JSON.parse(JSON.stringify(combat.units));
+  combat.winner = null;
+}
+function finish(){
+  combat.done = true; stopClock();
+  combat.winner = combat.previewWinner;
+  renderCombat(); renderResult();
+}
+function step(){
+  if (!combat || combat.done) return;
+  const ev = combat.events[combat.index];
+  if (!ev){ finish(); return; }
+  combat.index++;
+  const a = combat.units.find(u=>u.uid===ev.actor), t = combat.units.find(u=>u.uid===ev.target);
+  if (ev.state) combat.units = JSON.parse(JSON.stringify(ev.state));
+  else if (t) t.hp = ev.hp;
+  if (a && ev.energy !== undefined) a.energy = ev.energy;
+  if (ev.kind === 'shield' && a) a.shield = ev.amount;
+  combat.last = ev;
+  combat.history.push(ev); if (combat.history.length > 4) combat.history.shift();
+  if (!totals('player').alive || !totals('enemy').alive || combat.index >= combat.events.length) finish();
+  else renderCombat();
+  renderResult();
+}
+function play(){
+  if (!combat || combat.done) return;
+  if (combat.playing){ stopClock(); renderCombat(); return; }
+  combat.playing = true;
+  timer = setInterval(step, 780/speed);
+  renderCombat();
+}
+function stopClock(){ if (timer) clearInterval(timer); timer = null; if (combat) combat.playing = false; }
+function restart(){
+  if (!combat) return;
+  stopClock();
+  combat.units = JSON.parse(JSON.stringify(combat.initial));
+  combat.index = 0; combat.done = false; combat.history = []; combat.last = null; combat.winner = null;
+  renderCombat(); renderResult();
+}
+function skip(){
+  if (!combat) return;
+  stopClock();
+  let guard = 0;
+  while (!combat.done && guard++ < 250) step();
+}
+
+/* ---------- battle render ---------- */
+const COORDS = {
+  player:[[36,34],[36,66],[15,23],[15,50],[15,77]],
+  enemy:[[64,34],[64,66],[85,23],[85,50],[85,77]]
+};
+function hpPct(u){ return Math.max(0, Math.round(100*u.hp/u.max)); }
+function renderCombat(){
+  if (!combat) return;
+  $('#action').textContent = `${combat.index} / ${combat.events.length}`;
+  $('#phase').textContent = combat.done ? 'COMBAT SELESAI · HASIL TERBUKA' : combat.playing ? 'BERJALAN · HASIL TERKUNCI' : 'SIAP · HASIL TERKUNCI';
+  $('#log-counter').textContent = `${combat.events.length} EVENT`;
+  $('#player-roster').innerHTML = rosterHtml('player');
+  $('#enemy-roster').innerHTML = rosterHtml('enemy');
+  const stamp = $('#arena-stamp');
+  stamp.classList.toggle('done', combat.done);
+  stamp.querySelector('span').textContent = combat.done ? 'COMBAT SELESAI' : 'REPLAY ILUSTRATIF';
+  $('#actors').innerHTML = combat.units.map(u=>{
+    const [x,y] = COORDS[u.side][u.slot];
+    const acting = combat.last && combat.last.actor===u.uid, target = combat.last && combat.last.target===u.uid;
+    return `<div class="combatant ${u.side} ${DB[u.id].type} ${u.hp===0?'ko':''} ${acting?'acting':''} ${target?'target':''}"
+      data-unit="${u.uid}" data-side="${u.side}" data-row="${u.slot<2?'front':'back'}" style="left:${x}%;top:${y}%">
+      ${u.hp===0?'<span class="ko-badge">KO</span>':''}
+      ${art(u.id)}
+      <div class="cn">${DB[u.id].name} ${'★'.repeat(u.stars)}</div>
+      <div class="cb"><i style="width:${hpPct(u)}%"></i></div>
+      <div class="ch">${u.hp}/${u.max} · EN ${u.energy}</div>
+    </div>`;
+  }).join('');
+  $('#event-log').innerHTML = (combat.history.length ? combat.history : [{n:0, text:'Tekan PUTAR. Pemenang belum ditentukan.', kind:'idle'}])
+    .map(e=>`<div class="logline ${e.kind==='skill'?'skill':''}"><em>${String(e.n).padStart(2,'0')}</em><span>${e.text}</span></div>`).join('');
+  $('#play').textContent = combat.playing ? 'JEDA' : 'PUTAR';
+  $('#play').disabled = combat.done;
+  $('#skip').disabled = combat.done;
+  $('#view-result').textContent = combat.done ? 'HASIL TERBUKA' : 'HASIL TERKUNCI';
+}
+function rosterHtml(side){
+  const list = combat.units.filter(u=>u.side===side), t = totals(side);
+  return `<div class="team-name">${side==='player'?'Legion kamu':'Akademi teknik'}</div>
+    <div class="total"><b>${t.hp}<small> / ${t.max} HP</small></b><small>${t.alive}/5 HIDUP</small></div>
+    <div class="agg"><i style="width:${t.max?100*t.hp/t.max:0}%"></i></div>
+    ${list.map(u=>`<div class="rrow ${u.hp===0?'ko':''}" data-roster="${u.uid}">
+      ${art(u.id)}
+      <div><div class="rn"><span>${DB[u.id].name} <span class="rstar">${'★'.repeat(u.stars)}</span></span>${u.hp===0?'<span class="kotag">KO</span>':''}</div>
+        <div class="rbar"><i style="width:${hpPct(u)}%"></i></div>
+        <div class="rmeta"><span>${u.hp}/${u.max}</span><span>${u.slot<2?'DEPAN':'BELAKANG'} · EN ${u.energy}</span></div>
+      </div></div>`).join('')}`;
+}
+
+/* ---------- result render ---------- */
+function resultRoster(side){
+  return combat.units.filter(u=>u.side===side).map(u=>`<div class="rline ${u.hp===0?'gone':''}">
+    ${art(u.id)}<span class="who">${DB[u.id].name} ${'★'.repeat(u.stars)}</span>
+    <span class="hp">${u.hp===0?'KO':u.hp+' / '+u.max+' HP'}</span></div>`).join('');
+}
+function renderResult(){
+  if (!combat) return;
+  if (!combat.done){
+    $('#result-eyebrow').textContent = 'Result gate · terkunci';
+    $('#result-title').textContent = 'Belum ada pemenang.';
+    $('#result-sub').textContent = 'Ringkasan dan hadiah terbuka setelah replay selesai.';
+    $('#result-right').innerHTML = 'RESULT GATE / TERKUNCI<br>AKSI <b style="color:#eaf2ee">'+combat.index+'</b> BERJALAN';
+    $('#result-body').innerHTML = `<div class="result-grid">
+      <main class="panel locked-main"><div class="lock">[ ]</div><h2>Combat belum selesai.</h2>
+        <p>Tab ini sengaja tidak menampilkan HP akhir, unit bertahan, atau pemenang. Kembali ke arena dan selesaikan replay.</p>
+        <button data-go="battle" class="ghost" style="padding:9px 18px">KEMBALI KE ARENA</button></main>
+      <aside class="result-side"><div class="panel reward"><h3>Hadiah misi</h3><div class="coins">—<small>KOIN</small></div>
+        <p>Belum dihitung. Ekonomi hadiah baru berjalan setelah combat selesai.</p>
+        <button disabled>PILIH HADIAH</button></div>
+        <div class="panel await"><span class="mark">!</span><div><b>Aturan menang</b><p>Menang bila seluruh unit lawan KO. Bila batas aksi tercapai, rasio HP total menentukan hasil. Tidak ada prediksi di layar.</p></div></div>
+      </aside></div>`;
+    return;
+  }
+  const p = totals('player'), e = totals('enemy');
+  const win = combat.winner === 'player', draw = combat.winner === 'draw';
+  $('#result-eyebrow').textContent = draw ? 'After action · draw' : win ? 'After action · victory' : 'After action · defeat';
+  $('#result-title').textContent = draw ? 'Hasil seimbang.' : win ? 'Legion bertahan.' : 'Akademi menahan.';
+  $('#result-sub').textContent = draw ? 'Rasio HP kedua tim sama pada akhir replay.' : win ? 'Replay selesai. Lihat HP akhir dan unit KO di bawah.' : 'Replay selesai. Tinjau kembali formasi dan HP akhir.';
+  $('#result-right').innerHTML = `${combat.index} AKSI · ${combat.events.length} EVENT<br>TIM KAMU ${p.alive}/5 · LAWAN ${e.alive}/5`;
+  $('#result-body').innerHTML = `<div class="result-grid">
+    <main class="panel result-main ${win?'':'lose'}">
+      <div class="result-banner"><div class="eyebrow">${draw?'DRAW':'COMBAT COMPLETE'} / ARENA KAMPUS</div>
+        <h2>${win?'VICTORY':draw?'DRAW':'DEFEAT'}</h2>
+        <div class="sub">${p.alive} DARI 5 UNIT BERTAHAN · ${combat.index} AKSI DIPUTAR</div>
+        <div class="seal">TINY<br>LEGION<br>V3</div></div>
+      <div class="result-stats">
+        <div class="rstat"><span>HP tersisa</span><b>${p.hp} / ${p.max}</b></div>
+        <div class="rstat"><span>Unit hidup</span><b>${p.alive} / 5</b></div>
+        <div class="rstat"><span>Damage</span><b>${combat.units.filter(u=>u.side==='player').reduce((n,u)=>n+u.dealt,0)}</b></div>
+        <div class="rstat"><span>Event</span><b>${combat.events.length}</b></div>
+      </div>
+      <div class="result-columns"><div class="ally"><h3>Legion kamu</h3>${resultRoster('player')}</div>
+        <div class="foe"><h3>Akademi teknik</h3>${resultRoster('enemy')}</div></div>
+      <div class="sign-off"><span>HASIL DARI STATE HP TERAKHIR</span><span>ANGKA COMBAT = DRAFT</span></div>
+    </main>
+    <aside class="result-side">
+      <div class="panel reward"><h3>Hadiah misi / design-only</h3><div class="coins">${win?'+6':draw?'+3':'+3'}<small>KOIN / DRAFT</small></div>
+        <p>Preview tidak memberi koin runtime. Tombol hadiah dinonaktifkan karena ekonomi misi belum diimplementasikan.</p>
+        <button disabled>PILIH UPGRADE / BELUM ADA</button>
+        <button data-go="shop" style="border-color:#62e6c7;color:#d9fff5">KEMBALI KE SHOP DEMO</button></div>
+      <div class="panel await"><span class="mark">↺</span><div><b>Replay deterministik</b><p>Urutan event, HP, dan KO sama setiap kali diulang dari lineup yang sama.</p>
+        <button data-replay style="margin-top:8px;width:100%">ULANG REPLAY</button></div></div>
+    </aside></div>`;
+}
+
+/* ---------- wiring ---------- */
+document.addEventListener('click', ev=>{
+  const b = ev.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.tab){ showTab(b.dataset.tab); return; }
+  if (b.dataset.buy !== undefined) return buy(+b.dataset.buy);
+  if (b.dataset.select){ shop.selected = b.dataset.select; renderShop(); return; }
+  if (b.dataset.sell) return sell(b.dataset.sell);
+  if (b.dataset.swap !== undefined) return swapSlot(+b.dataset.swap);
+  if (b.dataset.speed){ speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on', x===b)); if (combat && combat.playing){ stopClock(); play(); } return; }
+  if (b.dataset.go){ showTab(b.dataset.go === 'battle' ? 'battle' : 'shop'); return; }
+  if (b.hasAttribute('data-replay')){ restart(); showTab('battle'); return; }
+  switch (b.id){
+    case 'start': resetCombat(); showTab('battle'); break;
+    case 'reroll': reroll(); break;
+    case 'reset-shop': resetShop(); toast('Shop demo direset ke lineup awal.'); break;
+    case 'play': play(); break;
+    case 'restart': restart(); break;
+    case 'skip': skip(); break;
+    case 'view-result': showTab('result'); break;
+  }
+});
+function showTab(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id));
+  document.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active', t.dataset.tab===id));
+}
+function fit(){
+  const s = Math.min(1, innerWidth/1280, innerHeight/720);
+  document.querySelector('#canvas').style.transform = `scale(${s})`;
+  $('#viewport').style.width = 1280*s+'px';
+  $('#viewport').style.height = 720*s+'px';
+}
+addEventListener('resize', fit);
+fit();
+resetShop();
+window.demo = {
+  get shop(){ return shop; }, get combat(){ return combat; },
+  cards: CARDS, step, skip, restart, showTab, statsOf, synergyOf, totals,
+  purchase: buy, sellUnit: sell, swap: swapSlot, reroll, reset: resetShop
+};
+</script>
+</body></html>

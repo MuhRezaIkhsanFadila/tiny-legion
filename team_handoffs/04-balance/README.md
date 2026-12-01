@@ -1,222 +1,83 @@
-# Panduan Anggota 4: Balance Hero dan Wave
+# Panduan Anggota 4: Balance 8 Hero dan 5 Misi
 
 ## Tujuan
 
-Tugas kamu adalah menilai dan menyesuaikan statistik delapan hero serta susunan
-musuh pada sepuluh wave. Kamu tidak perlu coding. Semua usulan dilakukan melalui
-CSV dan dibuktikan dengan playtest.
+Menilai dan menyesuaikan statistik delapan hero serta komposisi lima misi 5v5, dengan bukti sesi simulasi dan alasan perubahan. Tidak perlu coding.
 
-## Aplikasi yang Digunakan
+## Data sebenarnya
 
-- Microsoft Excel, Google Sheets, atau LibreOffice Calc.
-- Build Tiny Legion yang diberikan ketua tim.
-- Stopwatch atau timer untuk mencatat durasi run.
+- `scripts/card_data.gd`: 8 kartu — `drone`, `bot`, `sniper`, `blade`, `guard`, `artillery`, `titan`, `bomber`. Field: `id,name,tier,cost,hp,atk,init,range,type,skill,element`.
+- `scripts/mission_data.gd`: 5 misi, masing-masing 5 slot musuh — Orientation Circuit (Hukum), Momentum Forum (FISIP), Fortress Seminar (Studi Islam), Technique Lab (FTI), Campus Championship (Lapangan Utama).
+- `cards.csv`: 8 baris. `missions.csv`: 25 baris. `waves.csv` sudah dihapus dan tidak boleh dibuat lagi.
 
-## File yang Boleh Diubah
+## Aturan tetap (jangan diusulkan berubah)
 
-```text
-team_handoffs/04-balance/cards.csv
-team_handoffs/04-balance/waves.csv
-team_handoffs/04-balance/playtest-sessions.csv
-team_handoffs/04-balance/balance-notes.md
-```
+| Aturan | Nilai |
+|---|---|
+| HP markas | 100 |
+| Koin awal | 8 |
+| Ukuran deck | 5 kartu: 2 baris depan, 3 baris belakang |
+| Menang | +6 koin, lalu pilih satu: upgrade 1 kartu / +4 koin / +15 HP |
+| Kalah | -15 HP markas, +3 koin |
+| Game over | HP markas 0 |
+| Jumlah misi | 5 |
+| Level kartu | 1–3, dari hadiah upgrade |
+| Bintang kartu | 1–3, dari merge otomatis 3 salinan (bukan hadiah) |
+| Jual kartu | cost x1 / x3 / x9 sesuai bintang |
 
-Jangan mengubah script, scene, atau aturan engine.
+Skill dan elemen tiap hero mengikuti `CardData`: `overclock` (udara), `bulwark` (tanah), `marksman` (petir), `cleave` (cahaya), `fortress` (logam), `barrage` (air), `unbreakable` (es), `demolition` (api). Jangan menyebut taunt/splash/freeze/poison sebagai ability aktif.
 
-## Aturan yang Tidak Boleh Diubah
+## cards.csv
 
-| Aturan | Nilai tetap |
-|---|---:|
-| HP awal pemain | 100 |
-| Koin awal | 5 |
-| Koin maksimum | 20 |
-| Reward menang | +8 koin |
-| Kalah atau seri | -10 HP dan +4 koin |
-| Harga reroll | 1 koin |
-| Maksimal unit pemain | 4 |
-| Total wave | 10 |
-| Batas ronde | 50 |
+Kolom: `card_id,name,tier,cost,hp,attack,initiative,range,type,skill,element,notes`. `card_id` tidak boleh diubah dan tidak boleh ada hero kesembilan.
 
-Movement berdasarkan type juga tetap:
+## missions.csv
 
-- `speed`: 3 kotak.
-- `technique`: 2 kotak.
-- `power`: 1 kotak.
+Kolom: `mission,mission_name,location,slot,card_id,level,is_boss,notes`. Satu baris = satu unit musuh.
 
-Matchup tetap:
+- `slot` 1–5 unik per misi; slot 1–2 baris depan, slot 3–5 baris belakang.
+- `level` 1–3.
+- `is_boss` hanya `true` pada misi 5.
 
-`power > speed > technique > power`
+Batas nilai: `tier` 1–3, `cost` 1–20, `range` 1–3, `hp`/`attack`/`initiative` bilangan bulat positif.
 
-Bonus matchup adalah 1,5 kali damage.
+## Sesi uji adalah simulasi bot
 
-## Memahami `cards.csv`
+`playtest-sessions.csv` berisi 30 sesi keluaran engine: 5 misi x 3 seed (1001, 2002, 3003) x 2 profil deck (progresif dan hemat). Kolom `tester` berisi `simulasi engine (bot)`.
 
-Contoh:
+Ini bukan survei, bukan kuesioner, bukan tes pemain manusia. Jangan menulis "responden", "hasil survei", atau "penguji manusia". Jika kelak ada sesi manual, isi kolom `tester` apa adanya.
 
-```csv
-card_id,tier,cost,hp,attack,initiative,range,type,ability,notes
-drone,1,1,3,1,7,1,speed,freeze,Robot murah dan cepat
-```
+## Cara kerja
 
-Arti kolom:
+1. Baca `cards.csv` dan `missions.csv`.
+2. Jalankan simulasi atau sesi build nyata, catat `build_id` dan seed.
+3. Ubah satu kelompok angka per iterasi, bukan seluruh kartu sekaligus.
+4. Jalankan ulang, bandingkan metrik: pemenang, jumlah aksi, unit selamat, sisa HP.
+5. Catat alasan di `balance-notes.md`.
 
-- `card_id`: ID hero. Jangan diubah.
-- `tier`: tingkat kelangkaan 1-3.
-- `cost`: harga di shop.
-- `hp`: HP dasar level 1.
-- `attack`: damage dasar level 1.
-- `initiative`: angka lebih besar bergerak lebih dahulu.
-- `range`: jarak serang Manhattan.
-- `type`: `power`, `speed`, atau `technique`.
-- `ability`: `none`, `taunt`, `splash`, `freeze`, atau `poison`.
-- `notes`: alasan atau fungsi hero.
+## Status saat ini
 
-Jangan menambah atau menghapus hero. IDs yang harus tetap ada:
+- `cards.csv` identik dengan `CardData.CARDS` pada semua field statistik; `missions.csv` 25 baris.
+- 30 sesi simulasi bertanggal 2026-11-11, semuanya lewat engine.
+- `balance-notes.md` mencatat 9 masalah terbuka, termasuk 15/30 sesi berakhir di batas 60 aksi dan misi 5 diputus rasio HP.
+- 10 usulan perubahan sudah ditulis, belum satu pun diterapkan ke kode. Jangan menyebut balance "selesai" atau "terbukti seimbang".
 
-```text
-drone
-bot
-sniper
-blade
-guard
-artillery
-titan
-bomber
-```
+## Jangan
 
-## Memahami `waves.csv`
+- Mengubah ekonomi, rumus damage, atau `Synergy.compute()`.
+- Menambah hero ke-9 atau misi ke-6.
+- Mengedit `.gd`, tes, atau CSV paket lain.
+- Mengubah batas aksi engine tanpa persetujuan integrator.
 
-Satu baris mewakili satu musuh.
+## Checklist
 
-```csv
-wave,slot,card_id,level,x,y,hp_multiplier,is_boss,notes
-1,1,drone,1,4,0,1.0,false,Musuh pertama
-```
-
-Arti kolom:
-
-- `wave`: nomor 1-10.
-- `slot`: nomor musuh dalam wave; tidak boleh duplikat.
-- `card_id`: hero yang dipakai musuh.
-- `level`: level 1-3.
-- `x`: kolom arena 4-7 untuk musuh.
-- `y`: baris arena 0-3.
-- `hp_multiplier`: tambahan multiplier HP untuk boss.
-- `is_boss`: hanya `true` pada wave 10.
-- `notes`: alasan komposisi.
-
-Dua musuh dalam satu wave tidak boleh memiliki koordinat `(x,y)` yang sama.
-
-## Langkah Pengerjaan
-
-### 1. Pelajari baseline
-
-Sebelum mengubah angka:
-
-1. Baca seluruh `cards.csv`.
-2. Baca seluruh `waves.csv`.
-3. Catat fungsi setiap hero.
-4. Jangan langsung mengubah banyak angka sekaligus.
-
-### 2. Jalankan playtest baseline
-
-Setelah menerima build dari ketua:
-
-1. Catat `build_id`.
-2. Catat seed jika game menampilkannya.
-3. Pilih locale `id` atau `en`.
-4. Mainkan sampai Win atau Game Over.
-5. Catat wave terakhir, durasi, HP akhir, koin akhir, dan masalah.
-6. Masukkan hasil ke `playtest-sessions.csv`.
-
-Contoh:
-
-```csv
-PT-001,2026-10-15,Budi,RC1,12345,id,win,10,35,40,12,Boss terlalu mudah
-```
-
-### 3. Identifikasi masalah spesifik
-
-Contoh masalah yang valid:
-
-- Drone selalu mati sebelum sempat bertindak.
-- Guard terlalu murah untuk HP yang dimiliki.
-- Wave 5 jauh lebih sulit dibanding wave 4.
-- Boss terlalu mudah dikalahkan dengan Sniper.
-
-Masalah yang terlalu umum:
-
-- Game kurang bagus.
-- Hero tidak seimbang.
-- Wave susah.
-
-### 4. Ubah satu kelompok angka
-
-Contoh:
-
-1. Ubah HP Titan dari 25 menjadi 22.
-2. Jangan sekaligus mengubah cost, attack, initiative, dan range Titan.
-3. Jalankan playtest ulang.
-4. Bandingkan hasil sebelum dan sesudah.
-
-### 5. Catat alasan perubahan
-
-Isi `balance-notes.md`:
-
-```markdown
-| Data | Nilai Lama | Nilai Usulan | Alasan/Playtest |
-|---|---:|---:|---|
-| Titan HP | 25 | 22 | Terlalu kuat pada PT-002 dan PT-004 |
-```
-
-### 6. Lengkapi minimum lima playtest
-
-Minimum hasil yang dibutuhkan:
-
-- Lima sesi playtest.
-- Minimal satu run Indonesia.
-- Minimal satu run Inggris.
-- Minimal satu Win.
-- Minimal satu Game Over.
-- Semua draw dicatat.
-
-## Batas Nilai
-
-- `tier`: 1-3.
-- `cost`: 1-20.
-- `hp`: bilangan bulat positif.
-- `attack`: bilangan bulat positif.
-- `initiative`: bilangan bulat positif.
-- `range`: 1-3.
-- `level`: 1-3.
-- `hp_multiplier`: lebih besar dari 0.
-- Posisi musuh: `x=4..7`, `y=0..3`.
-
-## Jangan Dikerjakan
-
-- Jangan mengubah ekonomi inti.
-- Jangan mengubah rumus damage.
-- Jangan mengubah type matchup.
-- Jangan mengubah movement tiap type.
-- Jangan membuat hero kesembilan.
-- Jangan membuat wave 11.
-- Jangan mengubah cara ability bekerja.
-- Jangan mengedit GDScript.
-
-## Checklist Sebelum Mengumpulkan
-
-- [ ] `cards.csv` berisi tepat delapan hero.
-- [ ] Semua card ID tetap sama.
-- [ ] `waves.csv` mencakup wave 1-10.
-- [ ] Tidak ada slot atau koordinat duplikat dalam satu wave.
-- [ ] Semua musuh berada pada kolom 4-7.
-- [ ] Hanya wave 10 yang ditandai boss.
-- [ ] Lima playtest sudah dicatat.
-- [ ] Ada minimal satu Win dan satu Game Over.
+- [ ] Tepat 8 kartu, ID tidak berubah.
+- [ ] `mission_data.gd` dan `missions.csv` sama-sama 5 misi x 5 slot.
+- [ ] Tidak ada slot duplikat per misi.
 - [ ] Semua perubahan dijelaskan di `balance-notes.md`.
-- [ ] Tidak ada script atau scene yang ikut berubah.
+- [ ] Sesi uji ditandai sebagai simulasi engine bila memang bot.
+- [ ] Tidak ada script atau scene yang berubah.
 
-## Cara Mengumpulkan
+## Mengumpulkan
 
-Kirim folder `04-balance` secara lengkap kepada ketua tim. Jangan hanya mengirim
-angka final; data playtest dan alasan perubahan wajib ikut dikirim.
+Kirim folder `04-balance` lengkap dengan CSV dan catatan. Usulan angka baru berlaku setelah integrator menerapkannya ke kode.

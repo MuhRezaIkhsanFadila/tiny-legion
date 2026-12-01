@@ -1,19 +1,20 @@
-# Tugas Anggota 2: Localization
+# Handoff Anggota 2: Lokalisasi
 
-Lengkapi teks Bahasa Indonesia dan Inggris pada `ui.csv`.
+## Tersedia
 
-## Aturan
+- `ui.csv`: 117 baris `keys,id,en`, sama dengan `const KEYS` di `scripts/locale.gd`.
+- `review-checklist.csv`: 117 baris, semua flag `true`, `notes` kosong.
 
-- Jangan mengubah nama pada kolom `keys`.
-- Setiap baris wajib memiliki teks `id` dan `en`.
-- Gunakan kalimat pendek yang mudah dipahami.
-- Placeholder seperti `{wave}` harus sama pada kedua bahasa.
-- Nama Hukum, FTI, Studi Islam, dan FISIP tidak diterjemahkan.
-- Tandai pemeriksaan pada `review-checklist.csv`.
+## Hasil pemeriksaan data
 
-## Hasil
+- 0 key duplikat, 0 sel kosong, 0 key di luar `locale.gd`.
+- Token format memakai `%d`/`%s`; tidak ada placeholder `{...}`.
 
-- [ ] Tidak ada terjemahan kosong.
-- [ ] Tidak ada key duplikat.
-- [ ] Kedua bahasa telah diperiksa.
-- [ ] Teks cukup pendek untuk UI 1280x720.
+## Belum terbukti
+
+- Belum ada catatan layar/resolusi untuk flag `length_ok`, jadi pemotongan teks di UI belum diverifikasi secara visual.
+- Perlu putaran windowed 1280x720 dan 1920x1080 untuk `id` dan `en`.
+
+## Untuk integrator
+
+Key baru wajib ditambahkan ke `locale.gd` sebelum masuk `ui.csv`. Jika ada key yang dihapus dari kode, hapus juga dari `ui.csv` dan checklist agar tidak jadi baris yatim.

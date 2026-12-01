@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.62 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1650 Ti
+
+BUILD 2026-11-11T17:23:45 SEED=20261111
+CAPTURE shop-empty-id error=0
+PURCHASE coins=8->1 collection=5
+GATE count=1 disabled=true
+GATE count=2 disabled=true
+GATE count=3 disabled=true
+GATE count=4 disabled=true
+GATE_AFTER_DISABLED_CLICK phase=shop deck=4
+CAPTURE shop-four-id error=0
+GATE count=5 disabled=false
+CAPTURE shop-five-id error=0
+REROLL coins=1->0
+REPLAY T0 event_index=0 paused=false text=PUTAR
+REPLAY NO_CLICK event_index=2 paused=false text=PUTAR
+CAPTURE battle-active-id error=0
+REPLAY AFTER_PUTAR event_index=2 before_wait=2 paused=true text=LANJUT
+CAPTURE battle-paused-id error=0
+RESULT_ID @Label@794=MISI 1/5 | @Label@795=HP 100 | @Label@796=KOIN 6 | @Label@797=DECK 5/5 | ScreenTitle=HASIL PERTEMPURAN | ScreenSubtitle=MISI 1 · Hukum · Orientation Circuit | TeamResultVerdict=LEGION BERTAHAN | @Label@802=KOIN 6   ·   HP MARKAS 100   ·   38 AKSI | @Label@803=UNIT SELAMAT · 5/5 | @Label@806=Drone
+HP 24/54 · UDARA | @Label@809=Bot
+HP 113/134 · TANAH | @Label@812=Sniper
+HP 74/74 · PETIR | @Label@815=Guard
+HP 242/242 · LOGAM | @Label@818=Blade
+HP 67/67 · CAHAYA | ResultRewards=HADIAH · UPGRADE SATU KARTU   /   +4 KOIN   /   +15 HP | ClaimReward=PILIH HADIAH
+CAPTURE result-win-id error=0
+CAPTURE reward-id error=0
+REWARD_ID @Label@826=MISI 1/5 | @Label@827=HP 100 | @Label@828=KOIN 6 | @Label@829=DECK 5/5 | ScreenTitle=MISI SELESAI | ScreenSubtitle=PILIH SATU HADIAH | @Label@835=UPGRADE SATU KARTU | @Label@836=Naikkan level 1 kartu pilihanmu · Level 2 stat ×1.5 · Level 3 stat ×2 | @Button@837=CHOOSE | @Label@839=TAMBAH 4 KOIN | @Label@840=Bekal untuk toko misi berikutnya | @Button@841=CHOOSE | @Label@843=PULIHKAN 15 HP | @Label@844=Markas kembali lebih aman | @Button@845=CHOOSE
+REWARD_APPLIED phase=shop mission=2 coins=10
+ID_DONE

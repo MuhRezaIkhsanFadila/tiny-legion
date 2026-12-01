@@ -1,23 +1,27 @@
-# Tugas Anggota 1: Gedung Kampus
+# Handoff Anggota 1: Referensi Kampus
 
-Buat empat scene gedung low-poly sederhana menggunakan Godot 4.7.2:
+## Status: selesai
 
-- `scenes/campus_hukum.tscn` untuk utara.
-- `scenes/campus_fti.tscn` untuk selatan.
-- `scenes/campus_studi_islam.tscn` untuk timur.
-- `scenes/campus_fisip.tscn` untuk barat.
+| Item | Keadaan |
+|---|---|
+| Empat PNG gedung | ada, 1000×780: `building-hukum.png` (utara), `building-fti.png` (selatan), `building-studi-islam.png` (timur), `building-fisip.png` (barat) |
+| Contact sheet | `buildings-3d-sheet.png`, 2524×856 |
+| Layout arah | `layout-reference.png`, 1280×720 |
+| Spesifikasi | `building-spec.md`: proyeksi, palet hex, footprint, atap, jendela, posisi arena |
+| Manifest | `manifest.csv`, 4/4 `DONE`, `path_png` terisi |
+| Runtime | arena isometrik 3D di `scripts/arena_campuses.gd` |
 
-## Aturan
+## Soal `scene_path` kosong
 
-- Root setiap scene adalah `Node3D` bernama `CampusBuilding`.
-- Setiap gedung memiliki papan nama yang jelas.
-- Jangan memasang script, kamera, UI, atau gameplay collision.
-- Gunakan path aset relatif di dalam folder ini.
-- Jangan mengubah file utama proyek.
+`scene_path` kosong untuk keempat baris dan itu **bukan** pekerjaan tertunda. Paket ini referensi seni 2D; tidak ada scene `Node3D` yang perlu dibuat. Folder `scenes/` hanya peninggalan kontrak lama dan tidak diisi.
 
-## Hasil
+## Yang belum, dan memang di luar paket
 
-- [ ] Empat scene dapat dibuka tanpa error.
-- [ ] Siluet setiap gedung berbeda.
-- [ ] `layout-reference.png` menunjukkan posisi semua gedung dan lapangan.
-- [ ] `manifest.csv` sudah diisi.
+- Nama resmi Hukum/FTI/Studi Islam/FISIP belum dipasang di runtime. Label masih netral `KAMPUS 1`–`KAMPUS 4` lewat `SIGNS` di `scripts/arena_campuses.gd`.
+- PNG belum dipakai sebagai tekstur atau sprite. Arena menggambar atap miring, sisi gelap, bayangan, dan tangga secara prosedural, mengikuti referensi ini.
+
+## Untuk integrator
+
+- Ganti label ke nama resmi cukup dengan mengubah `SIGNS`; cek agar tidak bertabrakan dengan label HUD dan tetap terbaca pada 1280×720.
+- Bila ingin tekstur PNG, itu perubahan runtime: muat `res://team_handoffs/01-campus/...` atau salin ke `assets/`, lalu sesuaikan `_draw_*` di `arena_campuses.gd`. Ukuran arena tidak perlu berubah.
+- Jangan mengubah `manifest.csv` menjadi `NOT_STARTED`; keempat gedung sudah selesai digambar.

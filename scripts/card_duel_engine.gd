@@ -1,12 +1,12 @@
 class_name CardDuelEngine
 extends RefCounted
 
-const HP_WEIGHT := 0.35
-const ATK_WEIGHT := 2.0
-const INIT_WEIGHT := 1.25
-const RANGE_WEIGHT := 1.5
+const HP_WEIGHT := 0.55
+const ATK_WEIGHT := 1.8
+const INIT_WEIGHT := 0.9
+const RANGE_WEIGHT := 0.8
 const ADVANTAGE := 1.25
-const DISADVANTAGE := 0.85
+const DISADVANTAGE := 0.75
 const LEVEL_MULTIPLIERS := [1.0, 1.5, 2.0]
 
 
@@ -30,42 +30,59 @@ static func calculate(card: Dictionary, level: int, opposing_card: Dictionary, _
 	var opposing_skill: StringName = opposing_card.skill
 	var score := base
 	var skill_labels: Array[String] = []
+	# Catatan nilai per baris: pembaca harus bisa menelusuri Base -> FINAL.
+	var skill_notes: Array[String] = []
 
 	match skill:
 		&"overclock":
-			score += card.init * INIT_WEIGHT
+			var overclock_bonus: float = card.init * INIT_WEIGHT
+			score += overclock_bonus
 			skill_labels.append("Overclock: initiative x2")
+			skill_notes.append("+%.2f" % overclock_bonus)
 		&"bulwark":
-			score += card.hp * HP_WEIGHT * 0.3
+			var bulwark_bonus: float = card.hp * HP_WEIGHT * 0.3
+			score += bulwark_bonus
 			skill_labels.append("Bulwark: HP +30%")
+			skill_notes.append("+%.2f" % bulwark_bonus)
 		&"marksman":
 			if opposing_card.type == &"power":
-				score += card.atk * ATK_WEIGHT * 0.35
+				var marksman_bonus: float = card.atk * ATK_WEIGHT * 0.35
+				score += marksman_bonus
 				skill_labels.append("Marksman: ATK +35% vs Power")
+				skill_notes.append("+%.2f" % marksman_bonus)
 		&"barrage":
-			score += card.range * 3.0
-			skill_labels.append("Barrage: range x3 added")
+			var barrage_bonus: float = card.range * 2.0
+			score += barrage_bonus
+			skill_labels.append("Barrage: range x2 added")
+			skill_notes.append("+%.2f" % barrage_bonus)
 		&"demolition":
-			score -= card.hp * HP_WEIGHT * 0.1
-			skill_labels.append("Demolition: HP -10%, power +30%")
+			var demolition_penalty: float = card.hp * HP_WEIGHT * 0.1
+			score -= demolition_penalty
+			skill_labels.append("Demolition: HP -10%, power +15%")
+			skill_notes.append("-%.2f, x1.15" % demolition_penalty)
 
 	if opposing_skill == &"fortress" and matchup == ADVANTAGE:
 		matchup = 1.10
 		skill_labels.push_front("Fortress: opponent advantage capped")
+		skill_notes.push_front("cap x1.10")
 	elif skill == &"unbreakable" and matchup == DISADVANTAGE:
 		matchup = 1.0
 		skill_labels.append("Unbreakable: disadvantage ignored")
+		skill_notes.append("abai x0.75")
 
 	score *= level_modifier * matchup
 	if skill == &"cleave":
-		score *= 1.2
-		skill_labels.append("Cleave: power +20%")
+		score *= 1.18
+		skill_labels.append("Cleave: power +18%")
+		skill_notes.append("x1.18")
 	elif skill == &"demolition":
-		score *= 1.3
+		score *= 1.15
 
 	var breakdown := ["Base: %.2f" % base, "Level x%.2f" % level_modifier, "Type x%.2f" % matchup]
+	var notes := ["", "", ""]
 	breakdown.append_array(skill_labels)
-	return {"score": score, "breakdown": breakdown}
+	notes.append_array(skill_notes)
+	return {"score": score, "breakdown": breakdown, "notes": notes}
 
 
 static func duel(player: Dictionary, enemy: Dictionary, rng: Variant) -> Dictionary:
@@ -82,11 +99,15 @@ static func duel(player: Dictionary, enemy: Dictionary, rng: Variant) -> Diction
 		winner = &"enemy"
 	player_result.breakdown.append("Variation x%.3f" % player_variation)
 	enemy_result.breakdown.append("Variation x%.3f" % enemy_variation)
+	player_result.notes.append("")
+	enemy_result.notes.append("")
 	return {
 		"player_score": player_score,
 		"enemy_score": enemy_score,
 		"player_breakdown": player_result.breakdown,
 		"enemy_breakdown": enemy_result.breakdown,
+		"player_notes": player_result.notes,
+		"enemy_notes": enemy_result.notes,
 		"winner": winner,
 		"prediction": _prediction_from_scores(player_result.score, enemy_result.score),
 	}

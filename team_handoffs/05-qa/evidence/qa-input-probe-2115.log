@@ -1,0 +1,43 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.62 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1650 Ti
+
+PASS menu NewGameButton attached
+PASS NewGameButton press/release fires pressed
+PASS real NewGameButton click enters shop
+PASS shop screen is attached after the click
+PASS shop replaces the menu screen
+PASS OfferCard0 actually receives mouse_entered from motion
+PASS OfferCard0 hover leaves the shop screen attached
+PASS BUG-DUEL-01: OfferCard0 hover does not rebuild the shop screen
+PASS OfferCard0 hover preserves the target card
+PASS DeckTogglestarter-drone press/release fires pressed
+PASS lineup click places the starter unit
+PASS DeckTogglestarter-drone actually receives mouse_entered from motion
+PASS DeckTogglestarter-drone hover leaves the shop screen attached
+PASS BUG-DUEL-01: DeckTogglestarter-drone hover does not rebuild the shop screen
+PASS DeckTogglestarter-drone hover preserves the target card
+PASS BuyButton0 press/release fires pressed
+PASS purchase 1 deducts the 1 coin card price
+PASS purchase 1 adds the fixture card
+PASS shop still attached after purchase 1
+PASS BuyButton0 press/release fires pressed
+PASS purchase 2 deducts the 2 coin card price
+PASS purchase 2 adds the fixture card
+PASS shop still attached after purchase 2
+PASS BuyButton0 press/release fires pressed
+PASS purchase 3 deducts the 2 coin card price
+PASS purchase 3 adds the fixture card
+PASS shop still attached after purchase 3
+PASS BuyButton0 press/release fires pressed
+PASS purchase 4 deducts the 3 coin card price
+PASS purchase 4 adds the fixture card
+PASS shop still attached after purchase 4
+PASS DeckTogglestarter-bot press/release fires pressed
+PASS DeckTogglestarter-sniper press/release fires pressed
+PASS DeckTogglecard-4 press/release fires pressed
+PASS DeckTogglecard-5 press/release fires pressed
+PASS five units are placed through real clicks
+PASS StartMission enables at five units
+PASS StartMission press/release fires pressed
+PASS real StartMission click enters briefing
+INPUT PROBE PASS

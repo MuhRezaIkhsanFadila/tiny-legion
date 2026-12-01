@@ -1,163 +1,59 @@
-# Panduan Anggota 1: Membuat Gedung Kampus 3D
+# Panduan Anggota 1: Referensi Visual Kampus
 
 ## Tujuan
 
-Tugas kamu adalah membuat empat gedung low-poly sederhana yang akan mengelilingi
-arena Tiny Legion:
+Menyediakan empat PNG referensi gedung kampus bergaya isometrik 3D, satu contact sheet, satu layout arah, dan spesifikasi bangunan. Ini paket **referensi seni**, bukan scene Godot.
 
-| Posisi | Gedung | Nama file |
+Arena runtime digambar prosedural oleh `scripts/arena_campuses.gd` (Control 2D, bukan `Node3D`). Kontrak lama yang meminta `campus_*.tscn` sudah tidak berlaku; `scenes/` hanya peninggalan dan tidak diisi.
+
+## Arah gedung
+
+| Arah | Gedung | File gambar |
 |---|---|---|
-| Utara | Hukum | `scenes/campus_hukum.tscn` |
-| Selatan | FTI | `scenes/campus_fti.tscn` |
-| Timur | Studi Islam | `scenes/campus_studi_islam.tscn` |
-| Barat | FISIP | `scenes/campus_fisip.tscn` |
+| Utara | Hukum | `building-hukum.png` |
+| Selatan | FTI | `building-fti.png` |
+| Timur | Studi Islam | `building-studi-islam.png` |
+| Barat | FISIP | `building-fisip.png` |
 
-Kamu tidak perlu membuat gameplay atau coding. Ketua tim akan memasukkan scene
-gedung ke arena utama.
+## Isi folder sekarang
 
-## Aplikasi yang Digunakan
+| Berkas | Isi | Status |
+|---|---|---|
+| `building-hukum.png`, `building-fti.png`, `building-studi-islam.png`, `building-fisip.png` | Render isometrik 1000×780 per gedung | ada |
+| `buildings-3d-sheet.png` | Contact sheet keempat gedung, 2524×856 | ada |
+| `layout-reference.png` | Arah gedung dan lapangan pada 1280×720 | ada |
+| `building-spec.md` | Proyeksi, palet hex, footprint, atap, jendela, posisi arena | ada |
+| `manifest.csv` | `building_id,official_name,direction,scene_path,status,notes,path_png` | 4/4 `DONE` |
 
-- Godot Engine 4.7.2.
-- Aplikasi screenshot bawaan Windows.
-- Aplikasi gambar opsional untuk membuat referensi tata letak.
+## Status nyata
 
-## File yang Boleh Diubah
+- `manifest.csv` berstatus `DONE` untuk keempat gedung dan memuat `path_png` yang cocok dengan file di folder ini.
+- Kolom `scene_path` **sengaja kosong**: paket ini bukan scene 3D dan tidak perlu `.tscn`. Kosong di sini bukan pekerjaan tertunda.
+- Runtime arena sudah isometrik 3D: atap miring, sisi gelap, bayangan, dan tangga, digambar di `scripts/arena_campuses.gd`. Label tetap netral `KAMPUS 1` (utara, gate), `KAMPUS 2` (timur, dome), `KAMPUS 3` (selatan, stands), `KAMPUS 4` (barat, lab).
+- Nama Hukum/FTI/Studi Islam/FISIP belum dipasang di runtime. PNG juga belum dipakai sebagai tekstur atau sprite; runtime menggambar geometri sendiri, bukan menempel gambar.
+- Keputusan memakai nama resmi atau tekstur PNG ada di integrator, bukan di paket ini.
 
-Kamu hanya boleh mengubah isi folder:
+## Pekerjaan lanjutan (opsional)
 
-`team_handoffs/01-campus/`
+1. Jaga konsistensi kamera, proyeksi, unit, dan skala keempat gambar dengan `building-spec.md` bila ada revisi.
+2. Perbarui `building-spec.md` saat bentuk berubah dan `manifest.csv` saat status berubah.
+3. Bila integrator meminta nama resmi di arena, serahkan usulan teks; perubahan `SIGNS` tetap di runtime, bukan di folder ini.
 
-Jangan mengubah `main.gd`, `main.tscn`, `project.godot`, folder `scripts`, atau
-folder tugas anggota lain.
+## Batasan
 
-## Struktur Scene Wajib
+- Jangan membuat `.tscn`, script, `project.godot`, atau file build dari folder ini.
+- Jangan menaruh `.import`, `.godot`, `.exe`, atau ZIP di folder ini.
+- Gunakan path relatif; jangan `C:\Users\...`.
+- 3–5 warna per gedung, tanpa transparansi atau shader rumit.
 
-Setiap scene harus memiliki struktur berikut:
+## Checklist
 
-```text
-CampusBuilding (Node3D)
-├── Geometry (Node3D)
-│   ├── MainBlock (MeshInstance3D)
-│   ├── Roof (MeshInstance3D)
-│   ├── Door (MeshInstance3D)
-│   └── Windows (Node3D)
-├── Sign (Node3D)
-│   └── BuildingName (Label3D)
-└── Decorations (Node3D)
-```
+- [x] Empat PNG ada dan dapat dibuka (1000×780).
+- [ ] Siluet keempat gedung berbeda dan terbaca — perlu tinjauan visual terakhir.
+- [x] Contact sheet (2524×856) dan `layout-reference.png` (1280×720) ada.
+- [x] `manifest.csv` mencerminkan keadaan nyata: 4/4 `DONE`, `path_png` terisi, `scene_path` kosong.
+- [x] Tidak ada klaim integrasi yang berlebihan: runtime isometrik, label masih netral, PNG belum dipakai sebagai tekstur.
 
-Nama child boleh ditambah, tetapi root harus berupa `Node3D` bernama
-`CampusBuilding`.
+## Mengumpulkan
 
-## Langkah Pengerjaan
-
-### 1. Buka proyek di Godot
-
-1. Jalankan Godot 4.7.2.
-2. Import proyek Tiny Legion jika belum terlihat.
-3. Pastikan versi editor yang dipakai adalah 4.7.2.
-
-### 2. Buat scene gedung pertama
-
-1. Klik **Scene > New Scene**.
-2. Pilih **3D Scene**.
-3. Ubah nama root menjadi `CampusBuilding`.
-4. Tambahkan `Node3D` bernama `Geometry`.
-5. Tambahkan `MeshInstance3D` di dalam `Geometry`.
-6. Pada properti `Mesh`, pilih **New BoxMesh**.
-7. Atur ukuran BoxMesh sebagai badan gedung.
-8. Tambahkan BoxMesh lain untuk atap, pintu, jendela, dan pilar.
-9. Tambahkan `Node3D` bernama `Sign`.
-10. Tambahkan `Label3D` di dalam `Sign` dan isi nama gedung.
-11. Tambahkan `Node3D` bernama `Decorations` untuk pohon atau ornamen sederhana.
-
-### 3. Beri material dan warna
-
-1. Pilih setiap `MeshInstance3D`.
-2. Pada **Material Override**, pilih **New StandardMaterial3D**.
-3. Atur `Albedo > Color`.
-4. Gunakan maksimal 3-5 warna per gedung agar tetap low-poly.
-5. Hindari material transparan dan shader rumit.
-
-Saran identitas visual:
-
-- Hukum: biru tua, simetris, dan memiliki pilar.
-- FTI: ungu/cyan, modern, dan memiliki antena atau panel teknologi.
-- Studi Islam: hijau, memiliki lengkungan atau kubah sederhana.
-- FISIP: merah bata, bertingkat, dan memiliki banyak jendela.
-
-### 4. Simpan scene
-
-Simpan sesuai nama yang sudah ditentukan:
-
-```text
-team_handoffs/01-campus/scenes/campus_hukum.tscn
-team_handoffs/01-campus/scenes/campus_fti.tscn
-team_handoffs/01-campus/scenes/campus_studi_islam.tscn
-team_handoffs/01-campus/scenes/campus_fisip.tscn
-```
-
-### 5. Buat referensi tata letak
-
-Buat gambar `layout-reference.png` yang menunjukkan:
-
-```text
-                 HUKUM
-
-       FISIP   [ LAPANGAN ]   STUDI ISLAM
-
-                  FTI
-```
-
-Gambar boleh berupa screenshot sederhana atau diagram. Tujuannya agar ketua tim
-tidak salah memasang arah gedung.
-
-### 6. Isi manifest
-
-Buka `manifest.csv`, lalu ubah status `NOT_STARTED` menjadi `DONE` setelah scene
-selesai. Isi kolom `notes` dengan ciri visual gedung.
-
-Contoh:
-
-```csv
-hukum,Hukum,north,scenes/campus_hukum.tscn,DONE,Gedung biru dengan empat pilar
-```
-
-## Batasan Teknis
-
-- Jangan memasang script apa pun pada scene.
-- Jangan menambahkan `Camera3D` atau `WorldEnvironment`.
-- Jangan menambahkan UI berbasis `Control`.
-- Jangan menambahkan gameplay collision atau navigation.
-- Jangan memakai absolute path seperti `C:\Users\...` di resource.
-- Jangan memasukkan file `.godot`, `.ctex`, `.exe`, atau ZIP ke folder hasil.
-- Jangan membuat gedung terlalu tinggi atau lebar hingga menutupi lapangan.
-
-## Cara Memeriksa Hasil
-
-Untuk setiap scene:
-
-1. Buka scene di Godot.
-2. Pastikan tidak ada error merah di panel Output.
-3. Jalankan scene dengan **F6** jika memungkinkan.
-4. Putar viewport dan pastikan tidak ada bagian yang melayang.
-5. Pastikan papan nama dapat dibaca dari depan.
-6. Pastikan root bernama `CampusBuilding`.
-7. Pastikan tidak ada script yang terpasang.
-
-## Checklist Sebelum Mengumpulkan
-
-- [ ] `campus_hukum.tscn` tersedia dan dapat dibuka.
-- [ ] `campus_fti.tscn` tersedia dan dapat dibuka.
-- [ ] `campus_studi_islam.tscn` tersedia dan dapat dibuka.
-- [ ] `campus_fisip.tscn` tersedia dan dapat dibuka.
-- [ ] Keempat gedung memiliki siluet yang berbeda.
-- [ ] Keempat gedung memiliki papan nama.
-- [ ] `layout-reference.png` tersedia.
-- [ ] Semua baris `manifest.csv` berstatus `DONE`.
-- [ ] Tidak ada file proyek utama yang ikut berubah.
-
-## Cara Mengumpulkan
-
-Kirim folder `01-campus` secara lengkap kepada ketua tim. Jangan hanya mengirim
-file `.tscn`, karena resource atau material pendukung juga harus ikut terkirim.
+Paket ini sudah diterima integrator dan dipakai sebagai acuan geometri arena. Perubahan berikutnya dikirim ulang sebagai revisi folder, bukan commit.

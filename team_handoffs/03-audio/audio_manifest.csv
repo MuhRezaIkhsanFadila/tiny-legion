@@ -1,19 +1,19 @@
 audio_id,category,file_path,bus,loop,default_db,source_url,author,license_id,notes
-music_menu,music,music/music_menu.ogg,Music,true,-12,,,,
-music_battle,music,music/music_battle.ogg,Music,true,-12,,,,
-music_result,music,music/music_result.ogg,Music,true,-12,,,,
-ui_confirm,sfx,sfx/ui_confirm.wav,SFX,false,-6,,,,
-ui_cancel,sfx,sfx/ui_cancel.wav,SFX,false,-6,,,,
-ui_error,sfx,sfx/ui_error.wav,SFX,false,-6,,,,
-unit_move,sfx,sfx/unit_move.wav,SFX,false,-6,,,,
-attack_melee,sfx,sfx/attack_melee.wav,SFX,false,-6,,,,
-attack_ranged,sfx,sfx/attack_ranged.wav,SFX,false,-6,,,,
-ability_taunt,sfx,sfx/ability_taunt.wav,SFX,false,-6,,,,
-ability_splash,sfx,sfx/ability_splash.wav,SFX,false,-6,,,,
-ability_freeze,sfx,sfx/ability_freeze.wav,SFX,false,-6,,,,
-ability_poison,sfx,sfx/ability_poison.wav,SFX,false,-6,,,,
-unit_hit,sfx,sfx/unit_hit.wav,SFX,false,-6,,,,
-unit_death,sfx,sfx/unit_death.wav,SFX,false,-6,,,,
-result_win,sfx,sfx/result_win.wav,SFX,false,-6,,,,
-result_lose,sfx,sfx/result_lose.wav,SFX,false,-6,,,,
-result_draw,sfx,sfx/result_draw.wav,SFX,false,-6,,,,
+music_menu,music,music/music_menu.ogg,Music,true,-12,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Pad hangat tenang dan arpeggio lembut; 75 BPM; loop 4 bar 12.8 detik; stereo
+music_battle,music,music/music_battle.ogg,Music,true,-12,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Bass robot 124 BPM dengan kick snare hi-hat dan motif arcade; loop 8 bar; stereo
+music_result,music,music/music_result.ogg,Music,true,-12,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Resolve hangat C mayor dengan pad dan lonceng; 96 BPM; loop 5 bar 12.5 detik; stereo
+ui_confirm,sfx,sfx/ui_confirm.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Click dan chime cerah naik; pendek; mono
+ui_cancel,sfx,sfx/ui_cancel.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Blip berharmonik dengan glide turun lembut; mono
+ui_error,sfx,sfx/ui_error.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Buzz rendah 55/110 Hz berpulsasi tanpa frekuensi tajam; mono
+unit_move,sfx,sfx/unit_move.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Langkah mekanik dengan thump rendah servo noise dan tick metal; mono
+attack_melee,sfx,sfx/attack_melee.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Pukulan metal dengan thud dan resonansi inharmonik pendek; mono
+attack_ranged,sfx,sfx/attack_ranged.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Zap laser glide cepat dengan modulasi dan ekor desis; mono
+ability_taunt,sfx,sfx/ability_taunt.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Swell horn robot rendah 55/82/110 Hz dengan fade lembut; mono
+ability_splash,sfx,sfx/ability_splash.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Burst noise terfilter berekor dengan gelembung dan thump; mono
+ability_freeze,sfx,sfx/ability_freeze.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Shimmer kaca dengan partial inharmonik tinggi dan ekor kristal; mono
+ability_poison,sfx,sfx/ability_poison.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Drone gelembung rendah dengan pitch wobble dan gurgle; mono
+unit_hit,sfx,sfx/unit_hit.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Impact sangat pendek dengan thud turun dan click metal; mono
+unit_death,sfx,sfx/unit_death.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Sweep power-down robot dengan tremolo melambat dan desis; mono
+result_win,sfx,sfx/result_win.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Triad C mayor naik hingga oktaf dengan sparkle cerah; mono
+result_lose,sfx,sfx/result_lose.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Triad D minor turun A-F-D dengan dasar hangat; mono
+result_draw,sfx,sfx/result_draw.wav,SFX,false,-6,,"Sintesis prosedural (Hermes, Python)",ORIGINAL,Dua nada netral E-B (kuint) dengan chime lembut; mono

@@ -1,205 +1,87 @@
-# Panduan Anggota 3: Musik, Efek Suara, dan Lisensi
+# Panduan Anggota 3: Audio Original dan Lisensi
 
 ## Tujuan
 
-Tugas kamu adalah menyediakan musik dan efek suara untuk Tiny Legion, sekaligus
-memastikan semua audio legal untuk didistribusikan bersama build Windows.
+Menyediakan musik dan efek suara original untuk Tiny Legion beserta provenance dan lisensi yang jelas. Paket ini sudah diintegrasikan ke runtime.
 
-Kamu tidak perlu coding dan tidak perlu memasang audio ke dalam scene. Ketua tim
-akan mengintegrasikan file audio ke game.
+## Isi paket
 
-## Aplikasi yang Digunakan
-
-- Browser untuk mencari sumber audio.
-- Audacity, Ocenaudio, atau editor audio lain jika perlu.
-- Excel/Google Sheets/VS Code untuk mengisi manifest.
-
-## File yang Boleh Diubah
-
-Kamu hanya boleh mengubah isi:
-
-`team_handoffs/03-audio/`
-
-Jangan mengubah `project.godot`, scene, script, atau audio bus game.
-
-## Daftar Audio Minimum
-
-### Musik
+Musik OGG (3):
 
 ```text
-music/music_menu.ogg
-music/music_battle.ogg
-music/music_result.ogg
+music/music_menu.ogg    75 BPM, loop 4 bar
+music/music_battle.ogg  124 BPM, loop 8 bar
+music/music_result.ogg  96 BPM, loop 5 bar
 ```
 
-### Efek suara
+Efek suara WAV (15):
 
 ```text
-sfx/ui_confirm.wav
-sfx/ui_cancel.wav
-sfx/ui_error.wav
-sfx/unit_move.wav
-sfx/attack_melee.wav
-sfx/attack_ranged.wav
-sfx/ability_taunt.wav
-sfx/ability_splash.wav
-sfx/ability_freeze.wav
-sfx/ability_poison.wav
-sfx/unit_hit.wav
-sfx/unit_death.wav
-sfx/result_win.wav
-sfx/result_lose.wav
-sfx/result_draw.wav
+sfx/ui_confirm.wav      sfx/ui_cancel.wav       sfx/ui_error.wav
+sfx/unit_move.wav       sfx/attack_melee.wav    sfx/attack_ranged.wav
+sfx/ability_taunt.wav   sfx/ability_splash.wav  sfx/ability_freeze.wav
+sfx/ability_poison.wav  sfx/unit_hit.wav        sfx/unit_death.wav
+sfx/result_win.wav      sfx/result_lose.wav     sfx/result_draw.wav
 ```
 
-## Sumber Audio
+Semua file sintesis prosedural original (Python/numpy), bukan unduhan dari bank audio. `audio_manifest.csv` mencatat `author = Sintesis prosedural (Hermes, Python)`, `license_id = ORIGINAL`, `source_url` kosong.
 
-Sumber yang dapat dipertimbangkan:
+## Status nyata
 
-- Audio buatan sendiri.
-- Kenney Assets.
-- Freesound dengan lisensi yang sesuai.
-- OpenGameArt dengan lisensi yang sesuai.
-- Pixabay Audio jika lisensinya memperbolehkan distribusi di game.
+| Hal | Keadaan |
+|---|---|
+| Aset di folder paket | 18 file (3 OGG + 15 WAV), semuanya ada |
+| Manifest | `audio_manifest.csv`, 18 baris, path cocok dengan file |
+| Lisensi | `AUDIO_LICENSES.md`, **18 bagian** lengkap (file, judul, pembuat, URL sumber, jenis lisensi, atribusi, modifikasi, izin distribusi) |
+| Penyalinan ke proyek | sudah, di `assets/audio/music/` dan `assets/audio/sfx/` |
+| Impor Godot | sudah, 18 berkas `.import` ada |
+| Runtime | `scripts/audio.gd` membuat bus `Music` dan `SFX`, memuat aset, memutar musik per layar dan SFX per event |
+| Build | ikut masuk `dist/TinyLegion.exe` 2026-11-11 21:15 (`embed_pck`) |
 
-Jangan menggunakan:
+Pemetaan pemutaran di runtime:
 
-- Audio dari YouTube tanpa izin tertulis.
-- Audio dari game, film, anime, atau aplikasi lain.
-- Audio yang tidak mencantumkan pembuat dan lisensi.
-- Audio berlisensi non-commercial jika game mungkin dipublikasikan secara umum.
-- Audio dengan lisensi yang melarang redistribusi.
+| Layar / event | Suara |
+|---|---|
+| Menu | `music_menu` |
+| Toko: beli, reroll, mulai misi | `ui_confirm` (gagal → `ui_error`) |
+| Pertempuran | `music_battle`; `unit_hit`, `unit_death`, dan SFX skill saat replay |
+| Hasil | `music_result` + `result_win` / `result_lose` / `result_draw` |
 
-## Langkah Pengerjaan
+## Nama ability legacy = palet suara
 
-### 1. Pilih arah suara
+`ability_taunt`, `ability_splash`, `ability_freeze`, `ability_poison` adalah nama warisan kontrak lama. Game 5v5 tidak punya mekanik taunt/splash/freeze/poison; skill yang ada: `overclock`, `bulwark`, `marksman`, `cleave`, `fortress`, `barrage`, `unbreakable`, `demolition`.
 
-Tiny Legion memakai gaya Pixel Arcade dengan robot low-poly. Audio sebaiknya:
+Keempat file itu dipetakan sebagai palet suara untuk skill nyata lewat `SKILL_SFX` di `scripts/team_battle_view.gd`: `bulwark`/`fortress` → `ability_taunt`, `barrage` → `ability_splash`, `unbreakable` → `ability_freeze`, `demolition` → `ability_poison`. Jangan menulis di manifest atau handoff bahwa kemampuan tersebut ada sebagai mekanik.
 
-- Energik tetapi tidak terlalu keras.
-- Memiliki nuansa arcade atau elektronik.
-- Battle music dapat di-loop.
-- SFX pendek dan mudah dibedakan.
-- Freeze, poison, splash, dan taunt memiliki karakter berbeda.
+## Yang belum
 
-### 2. Unduh file dan catat sumber saat itu juga
+- Belum ada UI pengaturan volume atau tombol mute. API `Audio.set_music_volume()`, `set_sfx_volume()`, `set_muted()` sudah tersedia dan teruji di `tests/test_audio.gd`, tetapi belum ada kontrol di layar.
+- Verifikasi mendengar di mesin kedua ( speaker/headset berbeda) masuk lingkup QA final, belum dilakukan.
 
-Setelah mengunduh satu file:
+## Aturan
 
-1. Simpan URL halaman sumber.
-2. Catat nama pembuat.
-3. Catat nama lisensi.
-4. Simpan bukti lisensi jika tersedia.
-5. Jangan menunggu sampai semua file terkumpul karena sumber mudah terlupakan.
+- Nama file huruf kecil, underscore, tanpa spasi.
+- Jangan memakai audio tanpa sumber dan lisensi jelas.
+- Jangan mengubah script, scene, audio bus, atau `project.godot` dari paket ini.
+- Jangan menimpa file sumber setelah manifest dan lisensi diisi; bila file diganti, perbarui bagian lisensinya.
 
-### 3. Edit audio jika diperlukan
+## Cara memeriksa
 
-Untuk musik:
+1. Putar setiap file sampai selesai; tidak diam, tidak rusak, tidak clipping.
+2. Musik loop tanpa jeda besar.
+3. Cocokkan setiap file dengan satu baris manifest dan satu bagian lisensi.
+4. Pastikan tidak ada file audio yang tidak tercatat, dan tidak ada baris manifest tanpa file.
+5. Jalankan `tests/test_audio.gd`; suite memeriksa keberadaan dan impor 18 aset serta independensi volume musik/SFX.
 
-1. Potong bagian kosong panjang.
-2. Buat awal dan akhir yang dapat di-loop dengan halus.
-3. Pastikan volume tidak clipping.
-4. Export sebagai OGG Vorbis.
+## Checklist
 
-Untuk SFX:
+- [x] 3 OGG dan 15 WAV ada dan dapat diputar.
+- [x] `audio_manifest.csv` 18 baris, path cocok dengan file.
+- [x] `AUDIO_LICENSES.md` berisi 18 bagian lengkap.
+- [x] Aset disalin ke `assets/audio/` dan diimpor Godot.
+- [x] Audio terpasang di runtime dan ikut build 21:15.
+- [ ] Kontrol volume di layar (belum, lihat bagian "Yang belum").
 
-1. Potong bagian kosong di awal dan akhir.
-2. Gunakan durasi singkat, biasanya di bawah dua detik.
-3. Pastikan suara tidak pecah.
-4. Export sebagai WAV.
+## Mengumpulkan
 
-Jangan menimpa file sumber sebelum yakin. Simpan salinan sumber di luar folder
-handoff jika diperlukan.
-
-### 4. Gunakan nama file yang benar
-
-Aturan nama:
-
-- Huruf kecil.
-- Tidak memakai spasi.
-- Pisahkan kata dengan underscore.
-- Sesuai nama yang tercantum dalam `audio_manifest.csv`.
-
-Benar:
-
-`attack_melee.wav`
-
-Salah:
-
-`Attack Melee FINAL 2.wav`
-
-### 5. Isi audio manifest
-
-Buka `audio_manifest.csv` dan isi kolom yang kosong.
-
-Contoh audio eksternal:
-
-```csv
-ui_confirm,sfx,sfx/ui_confirm.wav,SFX,false,-6,https://example.com/sound,Author Name,CC0,Tombol konfirmasi
-```
-
-Contoh audio buatan sendiri:
-
-```csv
-ui_confirm,sfx,sfx/ui_confirm.wav,SFX,false,-6,,Nama Anggota,ORIGINAL,Dibuat sendiri
-```
-
-Arti kolom:
-
-- `audio_id`: ID audio; jangan diubah.
-- `category`: `music` atau `sfx`.
-- `file_path`: posisi file dari folder tugas.
-- `bus`: `Music` atau `SFX`.
-- `loop`: `true` untuk musik yang di-loop, selain itu `false`.
-- `default_db`: rekomendasi volume dari -60 sampai 0.
-- `source_url`: URL sumber.
-- `author`: pembuat asli.
-- `license_id`: contoh `CC0`, `CC-BY-4.0`, atau `ORIGINAL`.
-- `notes`: modifikasi atau fungsi audio.
-
-### 6. Isi dokumen lisensi
-
-Untuk setiap file, tambahkan bagian di `AUDIO_LICENSES.md`:
-
-```markdown
-## ui_confirm
-
-- File: `sfx/ui_confirm.wav`
-- Judul asli: UI Click 01
-- Pembuat: Author Name
-- URL sumber: https://example.com/sound
-- Jenis lisensi: CC0
-- URL lisensi: https://creativecommons.org/publicdomain/zero/1.0/
-- Teks atribusi: Tidak diperlukan
-- Modifikasi yang dilakukan: Dipotong dan diturunkan volumenya
-- Distribusi bersama game diizinkan: Ya
-```
-
-Jika audio original, tulis nama pembuat dan `ORIGINAL`.
-
-## Cara Memeriksa Hasil
-
-1. Putar setiap file sampai selesai.
-2. Pastikan file tidak diam atau rusak.
-3. Pastikan musik dapat di-loop tanpa jeda besar.
-4. Pastikan suara tidak clipping.
-5. Cocokkan setiap file dengan baris manifest.
-6. Pastikan tidak ada file audio yang tidak tercatat.
-7. Pastikan semua sumber dan lisensi lengkap.
-
-## Checklist Sebelum Mengumpulkan
-
-- [ ] Tiga file musik tersedia dalam format OGG.
-- [ ] Semua SFX minimum tersedia dalam format WAV.
-- [ ] Nama file memakai lowercase snake case.
-- [ ] Semua file tercatat di `audio_manifest.csv`.
-- [ ] Semua audio memiliki sumber dan pembuat.
-- [ ] Semua audio memiliki lisensi yang jelas.
-- [ ] `AUDIO_LICENSES.md` lengkap.
-- [ ] Tidak ada audio dari game, film, atau YouTube tanpa izin.
-- [ ] Tidak ada script atau scene yang ikut berubah.
-
-## Cara Mengumpulkan
-
-Kirim folder `03-audio` secara lengkap. Jangan mengirim audio tanpa manifest dan
-lisensi karena ketua tim tidak dapat memasukkannya ke build.
+Paket sudah diterima integrator. Perubahan berikutnya (misalnya SFX untuk skill baru) dikirim sebagai revisi folder beserta pembaruan manifest dan lisensi.

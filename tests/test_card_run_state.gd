@@ -6,9 +6,9 @@ func test_defaults_and_starter_collection_are_deterministic() -> void:
 	eq(state.coins, 8, "starting coins")
 	eq(state.mission, 1, "starting mission")
 	eq(state.collection, [
-		{"uid": "starter-drone", "card_id": "drone", "level": 1},
-		{"uid": "starter-bot", "card_id": "bot", "level": 1},
-		{"uid": "starter-sniper", "card_id": "sniper", "level": 1},
+		{"uid": "starter-drone", "card_id": "drone", "level": 1, "stars": 1},
+		{"uid": "starter-bot", "card_id": "bot", "level": 1, "stars": 1},
+		{"uid": "starter-sniper", "card_id": "sniper", "level": 1, "stars": 1},
 	], "stable distinct starter cards")
 	eq(state.deck, [], "deck stays empty until five cards are selected")
 	eq(state.deck_slots, 5, "five deck slots")
@@ -21,16 +21,20 @@ func test_fresh_run_state_round_trips_with_empty_deck() -> void:
 	eq(restored.to_dictionary(), state.to_dictionary(), "fresh state round trips")
 
 
-func test_partial_deck_restore_is_rejected_atomically() -> void:
+func test_partial_deck_round_trips_in_deck_lifecycle_but_active_requires_full_deck() -> void:
 	var state = load("res://scripts/card_run_state.gd").new()
 	state.add_card("blade")
-	var before: Dictionary = state.to_dictionary()
 	var available := ["starter-drone", "starter-bot", "starter-sniper", "card-4"]
 	for size in range(1, 5):
-		var invalid := before.duplicate(true)
-		invalid.deck = available.slice(0, size)
-		check(not state.from_dictionary(invalid), "deck size %d rejected" % size)
-		eq(state.to_dictionary(), before, "partial deck rejection is atomic")
+		var partial: Dictionary = state.to_dictionary()
+		partial.deck = available.slice(0, size)
+		var restored = load("res://scripts/card_run_state.gd").new()
+		check(restored.from_dictionary(partial), "deck size %d restores from shop checkpoint" % size)
+		eq(restored.to_dictionary(), partial, "partial deck %d round trips" % size)
+		partial.lifecycle = "active"
+		var before: Dictionary = state.to_dictionary()
+		check(not state.from_dictionary(partial), "active mission rejects incomplete deck %d" % size)
+		eq(state.to_dictionary(), before, "active rejection is atomic")
 
 
 func test_set_deck_requires_five_unique_owned_uids() -> void:
@@ -68,8 +72,8 @@ func test_card_can_only_be_used_once_per_mission() -> void:
 
 func test_add_card_validates_catalog_and_level_with_stable_uids() -> void:
 	var state = load("res://scripts/card_run_state.gd").new()
-	eq(state.add_card("blade"), {"uid": "card-4", "card_id": "blade", "level": 1}, "first allocated card")
-	eq(state.add_card("guard", 2), {"uid": "card-5", "card_id": "guard", "level": 2}, "UID increments deterministically")
+	eq(state.add_card("blade"), {"uid": "card-4", "card_id": "blade", "level": 1, "stars": 1}, "first allocated card")
+	eq(state.add_card("guard", 2), {"uid": "card-5", "card_id": "guard", "level": 2, "stars": 1}, "UID increments deterministically")
 	check(state.add_card("missing").is_empty(), "unknown card rejected")
 	check(state.add_card("bot", 0).is_empty(), "level below range rejected")
 	check(state.add_card("bot", 4).is_empty(), "level above range rejected")
@@ -139,7 +143,8 @@ func test_five_draws_resolve_as_normal_loss_and_round_trip() -> void:
 func test_all_five_missions_have_exact_enemy_decks() -> void:
 	var expected := [
 		["Orientation Circuit", "Hukum", "Tier 1 tutorial and basic counters"],
-		["Momentum Forum", "FISIP", "Speed and initiative combos"],
+		# PRD 4.6E: nama misi 2 diganti karena mekanik Momentum tidak pernah ada.
+		["Tempo Forum", "FISIP", "Speed and initiative combos"],
 		["Fortress Seminar", "Studi Islam", "High HP and defense"],
 		["Technique Lab", "FTI", "Technique and strong skills"],
 		["Campus Championship", "Lapangan Utama", "Balanced boss deck"],
@@ -149,7 +154,7 @@ func test_all_five_missions_have_exact_enemy_decks() -> void:
 		eq([data.name, data.location, data.theme], expected[number - 1], "mission metadata %d" % number)
 		eq(data.enemy_deck.size(), 5, "mission %d has five enemies" % number)
 		for entry in data.enemy_deck:
-			check(entry.card_id in ["drone", "bot", "sniper", "blade", "guard", "artillery", "titan", "bomber"], "existing card ID")
+			check(not load("res://scripts/card_data.gd").get_card(str(entry.card_id)).is_empty(), "card ID exists in catalog")
 			check(entry.level >= 1 and entry.level <= 3, "valid card level")
 	check(load("res://scripts/mission_data.gd").get_mission(0).is_empty(), "mission below range rejected")
 	check(load("res://scripts/mission_data.gd").get_mission(6).is_empty(), "mission above range rejected")
@@ -184,7 +189,6 @@ func test_loss_costs_hp_grants_coins_and_exposes_help_after_two_losses() -> void
 	eq(state.coins, 14, "two losses grant six coins")
 	eq(state.mission, 1, "loss does not advance mission")
 	eq(state.consecutive_losses, 2, "loss streak")
-	check(state.help_buff, "help buff exposed after two consecutive losses")
 
 
 func test_terminal_outcomes_are_game_over_and_champion() -> void:
@@ -240,6 +244,10 @@ func test_upgrade_and_heal_rewards_validate_before_mutation() -> void:
 func test_each_reward_clears_transients_and_round_trips() -> void:
 	for choice in [&"upgrade", &"coins", &"heal"]:
 		var state = _ready_state()
+		# Heal hanya sah bila markas belum penuh; kontrak baru menolak heal di 100 HP
+		# supaya hadiah tidak hangus tanpa efek.
+		if choice == &"heal":
+			state.hp = 60
 		_win_mission(state)
 		var uid := "starter-bot" if choice == &"upgrade" else ""
 		check(state.apply_reward(choice, uid), "%s reward applies" % choice)
@@ -261,7 +269,6 @@ func test_dictionary_round_trip_preserves_all_run_fields() -> void:
 	state.record_duel("card-4", &"enemy")
 	state.record_duel("starter-bot", &"draw")
 	state.consecutive_losses = 2
-	state.help_buff = true
 	var encoded := JSON.stringify(state.to_dictionary())
 	var decoded = JSON.parse_string(encoded)
 	var restored = load("res://scripts/card_run_state.gd").new()
@@ -319,7 +326,7 @@ func test_restore_rejects_floats_and_cross_field_inconsistencies_atomically() ->
 	check(not state.from_dictionary(invalid), "terminal lifecycle must match HP and score")
 
 
-func test_restore_rejects_unsafe_next_uid_and_help_buff_mismatch() -> void:
+func test_restore_rejects_unsafe_next_uid() -> void:
 	var state = _ready_state()
 	var before: Dictionary = state.to_dictionary()
 	for unsafe_uid in ["5", "4"]:
@@ -337,14 +344,6 @@ func test_restore_rejects_unsafe_next_uid_and_help_buff_mismatch() -> void:
 	invalid.collection[4].uid = "card-4"
 	check(not state.from_dictionary(invalid), "UID collision rejected")
 
-	invalid = before.duplicate(true)
-	invalid.consecutive_losses = "2"
-	invalid.help_buff = false
-	check(not state.from_dictionary(invalid), "missing help buff rejected")
-
-	invalid = before.duplicate(true)
-	invalid.help_buff = true
-	check(not state.from_dictionary(invalid), "early help buff rejected")
 
 
 func test_deck_restore_rejects_stale_transients_atomically() -> void:
@@ -380,6 +379,159 @@ func test_restore_enforces_exact_starter_identities() -> void:
 	malformed.collection[3].uid = "starter-drone"
 	check(not state.from_dictionary(malformed), "duplicate starter UID rejected")
 	eq(state.to_dictionary(), before, "malformed starter restores are atomic")
+
+
+func test_stars_default_to_one_and_validate_range() -> void:
+	var state = load("res://scripts/card_run_state.gd").new()
+	for item in state.collection:
+		eq(state.get_stars(item.uid), 1, "starter %s starts at one star" % item.uid)
+	var added: Dictionary = state.add_card("blade")
+	eq(state.get_stars(added.uid), 1, "new card starts at one star")
+	check(state.set_stars(added.uid, 2), "two stars accepted")
+	eq(state.get_stars(added.uid), 2, "stars stored on owned card")
+	for invalid in [0, 4, 1.5]:
+		check(not state.set_stars(added.uid, invalid), "invalid stars %s rejected" % invalid)
+	check(not state.set_stars("missing", 2), "unknown UID rejected")
+
+
+func test_restore_defaults_absent_stars_and_validates_present_stars() -> void:
+	var state = _ready_state()
+	check(state.set_stars("card-4", 2), "deck card upgraded to two stars")
+	var saved: Dictionary = state.to_dictionary()
+	eq(saved.collection[3].stars, "2", "stars persist as JSON-safe string")
+	var legacy := saved.duplicate(true)
+	for item in legacy.collection:
+		item.erase("stars")
+	var restored = load("res://scripts/card_run_state.gd").new()
+	check(restored.from_dictionary(legacy), "legacy save without stars restores")
+	eq(restored.get_stars("card-4"), 1, "absent stars defaults to one")
+	var round_trip = load("res://scripts/card_run_state.gd").new()
+	check(round_trip.from_dictionary(saved), "stars save restores")
+	eq(round_trip.get_stars("card-4"), 2, "stars survive restore")
+	eq(round_trip.to_dictionary(), saved, "stars round trip")
+	for bad in [0, 4, 1.5, "abc"]:
+		var invalid := saved.duplicate(true)
+		invalid.collection[3].stars = bad
+		var target = load("res://scripts/card_run_state.gd").new()
+		var before: Dictionary = target.to_dictionary()
+		check(not target.from_dictionary(invalid), "invalid stars %s rejected" % bad)
+		eq(target.to_dictionary(), before, "stars rejection is atomic")
+
+
+func test_purchase_deducts_catalog_cost_and_adds_card() -> void:
+	var state = load("res://scripts/card_run_state.gd").new()
+	var result: Dictionary = state.purchase_card("blade")
+	check(result.ok, "affordable catalog card purchases")
+	eq(state.coins, 5, "purchase deducts card cost")
+	eq([result.item.uid, result.item.card_id, result.item.level, result.item.stars], ["card-4", "blade", 1, 1], "purchase returns new item")
+	eq(result.merges, [], "single purchase does not merge")
+	var size_before: int = state.collection.size()
+	state.coins = 2
+	check(not state.purchase_card("blade").ok, "unaffordable purchase rejected")
+	check(not state.purchase_card("missing").ok, "unknown catalog ID rejected")
+	eq(state.collection.size(), size_before, "rejected purchases do not add cards")
+	eq(state.coins, 2, "rejected purchases do not spend coins")
+
+
+func test_purchase_auto_merges_three_cards_and_preserves_deck_uid() -> void:
+	var state = load("res://scripts/card_run_state.gd").new()
+	state.add_card("blade")
+	state.add_card("blade")
+	state.set_deck(["card-4", "starter-drone", "starter-bot", "starter-sniper", "card-5"])
+	state.coins = 20
+	var result: Dictionary = state.purchase_card("blade")
+	check(result.ok, "third copy purchases")
+	eq(result.item.uid, "card-4", "deck member survives merge")
+	eq(result.item.stars, 2, "three one-star copies make two-star copy")
+	eq(result.merges, [{"card_id": "blade", "stars": 2, "uid": "card-4"}], "merge reports upgraded survivor")
+	eq(state.deck, ["card-4", "starter-drone", "starter-bot", "starter-sniper"], "consumed deck copy removed")
+	eq(state.collection.filter(func(item): return item.card_id == "blade").size(), 1, "consumed copies removed")
+
+
+func test_purchase_merges_recursively_and_sell_refunds_by_stars() -> void:
+	var state = load("res://scripts/card_run_state.gd").new()
+	for count in 4:
+		state.add_card("drone")
+	check(state.set_stars("card-5", 2), "first two-star drone")
+	check(state.set_stars("card-6", 2), "second two-star drone")
+	state.coins = 10
+	var result: Dictionary = state.purchase_card("drone")
+	check(result.ok, "matching drone purchases")
+	eq(result.merges.size(), 2, "merge cascades from one to two to three stars")
+	eq([result.merges[0].stars, result.merges[1].stars], [2, 3], "merge chain stars escalate")
+	eq(result.item.stars, 3, "three two-star copies make three-star copy")
+	eq(state.collection.filter(func(item): return item.card_id == "drone").size(), 2, "recursive merge leaves upgraded three-star and leftover one-star")
+	var coins_before: int = state.coins
+	check(state.sell_card(result.item.uid), "deck lifecycle sells owned card")
+	eq(state.coins, coins_before + 4, "three-star sale refunds four times base cost (PRD 4.6C)")
+	check(not state.sell_card(result.item.uid), "sold UID cannot sell twice")
+	check(state.deck.is_empty(), "sold card never lingers in deck")
+
+
+func test_set_slot_assigns_and_swaps_deck_positions_with_rows() -> void:
+	var state = _ready_state()
+	eq([state.lineup()[0].row, state.lineup()[1].row, state.lineup()[4].row], ["front", "front", "back"], "deck order maps two front and three back")
+	check(state.set_slot("starter-drone", 4), "deck member moves to back slot")
+	eq(state.deck, ["card-5", "starter-bot", "starter-sniper", "card-4", "starter-drone"], "move swaps positions")
+	eq(state.lineup()[4].row, "back", "moved card reports back row")
+	check(state.set_slot("card-4", 0), "occupied slot assignment swaps occupant")
+	eq(state.deck, ["card-4", "starter-bot", "starter-sniper", "card-5", "starter-drone"], "replaced card takes vacated slot")
+	check(not state.set_slot("card-4", 5), "slot above range rejected")
+	check(not state.set_slot("missing", 0), "unowned UID rejected")
+	check(not state.set_slot("card-4", -1), "negative slot rejected")
+	var partial = _state_with_five_cards()
+	check(partial.set_slot("card-4", 0), "first assignment fills slot zero")
+	check(partial.set_slot("card-5", 1), "next assignment appends")
+	eq(partial.deck, ["card-4", "card-5"], "partial lineup keeps compact order")
+	check(not partial.set_slot("starter-drone", 4), "partial lineup rejects gaps")
+
+	var full = _ready_state()
+	full.add_card("bomber")
+	check(full.set_slot("card-6", 2), "full lineup replaces occupant at assigned slot")
+	eq(full.deck, ["starter-drone", "starter-bot", "card-6", "card-4", "card-5"], "replaced occupant leaves lineup")
+	eq(full.lineup()[2].row, "back", "replacement inherits slot row")
+
+
+func test_purchase_and_sell_require_deck_lifecycle() -> void:
+	var state = _ready_state()
+	state.start_mission()
+	check(not state.purchase_card("drone").ok, "active mission blocks purchase")
+	check(not state.sell_card("card-4"), "active mission blocks sell")
+	eq(state.deck.size(), 5, "active mission keeps deck intact")
+
+
+func test_sell_refunds_single_star_base_cost_and_clears_lineup() -> void:
+	var state = _ready_state()
+	var coins_before: int = state.coins
+	check(state.sell_card("card-4"), "sell owned deck card")
+	eq(state.coins, coins_before + 3, "one-star sale refunds base cost")
+	eq(state.deck, ["starter-drone", "starter-bot", "starter-sniper", "card-5"], "sold card removed from lineup")
+	check(not state.sell_card("missing"), "unowned card cannot sell")
+
+
+func test_team_battle_resolves_active_mission_once_and_draw_is_loss() -> void:
+	var state = _ready_state()
+	eq(state.resolve_team_battle(&"player"), &"", "inactive team battle rejected")
+	check(state.start_mission(), "mission starts")
+	eq(state.resolve_team_battle(&"draw"), &"retry", "team draw resolves as loss")
+	eq([state.hp, state.coins, state.lifecycle, state.enemy_score], [85, 11, &"retry", 3], "team draw uses existing loss path")
+	var restored = load("res://scripts/card_run_state.gd").new()
+	check(restored.from_dictionary(state.to_dictionary()), "team loss state restores")
+	eq(restored.to_dictionary(), state.to_dictionary(), "team loss round trips")
+	var after: Dictionary = state.to_dictionary()
+	eq(state.resolve_team_battle(&"enemy"), &"", "resolved team battle rejects repeat")
+	eq(state.to_dictionary(), after, "repeat team result does not mutate")
+	state = _ready_state()
+	state.start_mission()
+	eq(state.resolve_team_battle(&"player"), &"reward", "team win resolves mission through reward")
+	eq([state.player_score, state.coins, state.pending_reward], [3, 14, true], "team win records score and coins")
+	check(state.apply_reward(&"coins"), "team win reward applies")
+
+
+func test_all_instances_have_explicit_stars_including_starters() -> void:
+	var state = _state_with_five_cards()
+	for item in state.collection:
+		eq(item.get("stars", 0), 1, "every instance has explicit one-star default")
 
 
 func _state_with_five_cards():
